@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Release workflow: publishes the command-line program (Apple silicon and
+  Intel) and the menu bar app with checksums, on a version tag or by hand.
+
 ## [0.2.0] - 2026-12-09
 
 First public version.

@@ -1,0 +1,165 @@
+name: Release
+
+# Runs when a version tag such as v0.3.0 is pushed, or by hand from the
+# Actions tab ("Run workflow"), which creates the tag itself.
+# Either way the version must already be in Cargo.toml and, for good release
+# notes, have its own section in CHANGELOG.md.
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, as in Cargo.toml (for example 0.3.0)
+        required: true
+        type: string
+      draft:
+        description: Create the release as a draft
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Check the version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        name: Work out and check the version
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            version="${INPUT_VERSION#v}"
+          else
+            version="${REF_NAME#v}"
+          fi
+          if ! echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::'$version' is not a version like 1.2.3 or 1.2.3-beta.1"
+            exit 1
+          fi
+          cargo_version=$(sed -n '/^\[workspace.package\]/,/^\[/ s/^version = "\(.*\)"/\1/p' Cargo.toml)
+          if [ "$version" != "$cargo_version" ]; then
+            echo "::error::Cargo.toml says $cargo_version, the release says $version. Bump the version in Cargo.toml first."
+            exit 1
+          fi
+          if [ "$EVENT" = "workflow_dispatch" ] && git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
+            echo "::error::The tag v$version already exists."
+            exit 1
+          fi
+          case "$version" in *-*) prerelease=true ;; *) prerelease=false ;; esac
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: Test
+    needs: prepare
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    name: Build
+    needs: [prepare, test]
+    runs-on: macos-latest
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build the command-line program (Apple silicon and Intel)
+        run: |
+          cargo build --release --locked -p offsite --target aarch64-apple-darwin
+          cargo build --release --locked -p offsite --target x86_64-apple-darwin
+          mkdir -p dist/pkg
+          lipo -create -output dist/pkg/offsite \
+            target/aarch64-apple-darwin/release/offsite \
+            target/x86_64-apple-darwin/release/offsite
+          codesign --force --sign - dist/pkg/offsite
+          cp LICENSE README.md dist/pkg/
+          tar -czf "dist/offsite-$VERSION-macos-universal.tar.gz" -C dist/pkg .
+
+      - name: Build the menu bar app
+        run: |
+          xcodebuild -project app/Offsite.xcodeproj -scheme Offsite -configuration Release \
+            -derivedDataPath app/build \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
+            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            build
+          ditto -c -k --keepParent app/build/Build/Products/Release/Offsite.app "dist/Offsite-$VERSION-macos.zip"
+
+      - name: Checksums
+        working-directory: dist
+        run: shasum -a 256 -- *.tar.gz *.zip > SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+  release:
+    name: Publish
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+      DRAFT: ${{ inputs.draft || false }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: dist
+
+      - name: Write the release notes
+        run: |
+          awk -v v="$VERSION" '
+            index($0, "## [" v "]") == 1 { found = 1; next }
+            found && /^## \[/ { exit }
+            found && /^\[[^]]+\]: / { next }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ] || ! grep -q '[^[:space:]]' notes.md; then
+            echo "::warning::CHANGELOG.md has no section for $VERSION; using the commit list instead."
+            : > notes.md
+            echo "GENERATE=--generate-notes" >> "$GITHUB_ENV"
+          fi
+          cat >> notes.md <<'NOTES'
+
+          ## Install
+
+          - **Command-line program:** download `offsite-*-macos-universal.tar.gz`, unpack it and move `offsite` onto your `PATH`. It runs on Apple silicon and Intel Macs.
+          - **Menu bar app:** download `Offsite-*-macos.zip`, unpack it and move `Offsite.app` to `/Applications`. The app is not notarized yet: the first time macOS blocks it, open System Settings → Privacy & Security and choose **Open Anyway**.
+          - Check downloads against `SHA256SUMS.txt`: `shasum -a 256 -c SHA256SUMS.txt`
+          NOTES
+
+      - name: Create the release
+        run: |
+          args=(--title "Offsite $VERSION" --notes-file notes.md --target "$GITHUB_SHA")
+          [ "$PRERELEASE" = "true" ] && args+=(--prerelease)
+          [ "$DRAFT" = "true" ] && args+=(--draft)
+          [ -n "${GENERATE:-}" ] && args+=("$GENERATE")
+          gh release create "v$VERSION" dist/* "${args[@]}"

@@ -69,6 +69,28 @@ change touches the area.
 By contributing you agree that your work is released under the project's
 license, GPL-3.0-or-later.
 
+## Releasing
+
+Releases are built and published by
+[the release workflow](.github/workflows/release.yml). It runs the tests,
+builds the command-line program for Apple silicon and Intel, builds the menu
+bar app, and publishes both with checksums on the Releases page. The release
+notes come from the version's section in `CHANGELOG.md`.
+
+1. Set the new version in `Cargo.toml` (`[workspace.package]`), run
+   `cargo build` so `Cargo.lock` follows, and move the "Unreleased" entries in
+   `CHANGELOG.md` under a new `## [X.Y.Z] - YYYY-MM-DD` heading.
+2. Commit that on `main` and push.
+3. Start the release, either way:
+   - push a tag: `git tag vX.Y.Z && git push origin vX.Y.Z`
+   - or open **Actions → Release → Run workflow**, enter `X.Y.Z`, and tick
+     "draft" if you want to look at it before it is published. The workflow
+     creates the tag.
+
+A version with a suffix, such as `0.3.0-beta.1`, is published as a
+pre-release. The workflow stops if the version does not match `Cargo.toml` or
+the tag already exists.
+
 ## Conduct
 
 Be kind and specific. Harassment and personal attacks are not accepted in
