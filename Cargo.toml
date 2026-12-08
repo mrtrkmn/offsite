@@ -1,0 +1,26 @@
+[workspace]
+resolver = "2"
+members = ["crates/offsite-core"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/mrtrkmn/offsite"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+
+# Small build folders: this project is built on laptops with little free disk.
+[profile.dev]
+debug = false
+
+# Encryption and hashing are far too slow unoptimised; our own code stays quick to build.
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+strip = true
+lto = "thin"
