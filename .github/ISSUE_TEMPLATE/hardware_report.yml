@@ -1,0 +1,33 @@
+name: Real hardware report
+description: Tell us how Offsite did on a real iPhone, drive or Google account
+labels: [hardware-report]
+body:
+  - type: dropdown
+    id: what
+    attributes:
+      label: What you tried
+      multiple: true
+      options:
+        - iPhone backup (idevice engine)
+        - iPhone backup (pymobiledevice3)
+        - WhatsApp archive
+        - External drive
+        - Google Drive
+        - Schedule (launchd)
+        - Menu bar app
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened
+      description: Commands you ran, what worked, what did not. Include output where useful.
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Setup
+      placeholder: "macOS 15.2, iPhone 15 on iOS 18.1, Offsite commit abc1234"
+    validations:
+      required: true

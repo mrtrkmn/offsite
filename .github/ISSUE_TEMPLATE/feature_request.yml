@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest a change or a new feature
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do
+      description: The situation and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you would like
+  - type: textarea
+    id: data
+    attributes:
+      label: Effect on existing backups
+      description: Could this change delete, move or expose data at a destination? How should old backups behave?

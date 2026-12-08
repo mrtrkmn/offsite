@@ -1,0 +1,56 @@
+name: Bug report
+description: Something did not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security problems go through private reporting (see SECURITY.md), not here.
+        Remove file names and paths you do not want to share.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and output
+      description: The command you ran and its output. Adding --json often shows more.
+      render: text
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Google Drive
+        - External drive
+        - iPhone backup
+        - WhatsApp archive
+        - Schedule (launchd)
+        - Menu bar app
+        - Ignore rules
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Offsite version or commit
+      placeholder: offsite --version
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: "15.2"
+    validations:
+      required: true
+  - type: input
+    id: rclone
+    attributes:
+      label: rclone version (for Google Drive issues)
+      placeholder: rclone version
