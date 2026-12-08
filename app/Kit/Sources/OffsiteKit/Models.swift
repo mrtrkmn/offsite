@@ -1,0 +1,159 @@
+import Foundation
+
+// What the engine prints with --json. Field names follow its output.
+
+public struct Space: Codable, Equatable, Sendable {
+    public var total: Int64?
+    public var used: Int64?
+    public var free: Int64?
+}
+
+/// Last result for one item on one external drive.
+public struct DriveState: Codable, Equatable, Sendable {
+    public var lastSync: String
+    public var lastError: String
+    enum CodingKeys: String, CodingKey {
+        case lastSync = "last_sync", lastError = "last_error"
+    }
+}
+
+/// One synced folder or file.
+public struct Item: Codable, Equatable, Identifiable, Sendable {
+    public var name: String
+    public var path: String
+    public var locked: Bool
+    public var paused: Bool
+    public var useDefaults: Bool
+    public var lastSync: String
+    public var lastError: String
+    public var files: Int64
+    public var bytes: Int64
+    public var drives: [String: DriveState]
+    public var id: String { name }
+    enum CodingKeys: String, CodingKey {
+        case name, path, locked, paused, files, bytes, drives
+        case useDefaults = "use_defaults", lastSync = "last_sync", lastError = "last_error"
+    }
+}
+
+/// An external drive that holds a backup store.
+public struct Drive: Codable, Equatable, Identifiable, Sendable {
+    public var name: String
+    public var path: String
+    public var connected: Bool
+    public var lastSeen: String
+    public var lastBackup: String
+    public var lastCheck: String
+    public var lastError: String
+    public var id: String { name }
+    enum CodingKeys: String, CodingKey {
+        case name, path, connected
+        case lastSeen = "last_seen", lastBackup = "last_backup", lastCheck = "last_check", lastError = "last_error"
+    }
+}
+
+public struct Phone: Codable, Equatable, Sendable {
+    /// Seconds since 1970; 0 means never.
+    public var lastBackup: Double
+    public var lastUpload: Double
+    public var scope: String
+    public var udid: String
+    public var connected: Bool
+    enum CodingKeys: String, CodingKey {
+        case scope, udid, connected
+        case lastBackup = "last_backup", lastUpload = "last_upload"
+    }
+}
+
+public struct Schedule: Codable, Equatable, Sendable {
+    public var installed: Bool
+}
+
+public struct Status: Codable, Equatable, Sendable {
+    /// rclone destination such as "gdrive:macOS"; empty before sign-in.
+    public var remote: String
+    public var signedIn: Bool
+    public var drive: Space?
+    public var items: [Item]
+    public var drives: [Drive]
+    public var schedule: Schedule
+    public var phone: Phone
+    /// The sync running now; nil when idle (or from an engine without it).
+    public var progress: LiveProgress?
+    enum CodingKeys: String, CodingKey {
+        case remote, drive, items, drives, schedule, phone, progress
+        case signedIn = "signed_in"
+    }
+
+    /// The Drive folder everything goes into, e.g. "macOS".
+    public var driveFolder: String {
+        remote.split(separator: ":", maxSplits: 1).dropFirst().first.map(String.init) ?? ""
+    }
+}
+
+/// What the first sync of a newly added item will do.
+public struct Preview: Codable, Equatable, Sendable {
+    public var totalFiles: Int64
+    public var totalBytes: Int64
+    public var ignored: Int64
+    enum CodingKeys: String, CodingKey {
+        case ignored
+        case totalFiles = "total_files", totalBytes = "total_bytes"
+    }
+}
+
+public struct Added: Codable, Sendable {
+    public var item: Item
+    public var preview: Preview
+}
+
+public struct DriveResult: Codable, Equatable, Sendable {
+    public var drive: String
+    public var state: String
+    public var error: String?
+}
+
+public struct SyncResult: Codable, Equatable, Sendable {
+    public var name: String
+    public var state: String
+    public var uploaded: Int64?
+    public var removed: Int64?
+    public var error: String?
+    public var drives: [DriveResult]?
+
+    public var problems: [String] {
+        var found: [String] = []
+        if state == "failed" { found.append(error ?? "failed") }
+        for drive in drives ?? [] where drive.state == "failed" {
+            found.append("\(drive.drive): \(drive.error ?? "failed")")
+        }
+        return found
+    }
+}
+
+/// An earlier version of an item on an external drive.
+public struct Version: Codable, Equatable, Identifiable, Sendable {
+    public var drive: String
+    public var id: String
+    public var time: String
+    public var series: String
+    public var files: Int64
+    public var bytes: Int64
+}
+
+/// One backed-up file or folder inside an item.
+public struct Entry: Codable, Equatable, Identifiable, Sendable {
+    public var name: String
+    /// Where it is on this Mac.
+    public var path: String
+    public var folder: Bool
+    public var size: Int64
+    /// Seconds since 1970.
+    public var modified: Double
+    public var id: String { path }
+    public var url: URL { URL(fileURLWithPath: path) }
+}
+
+struct Listing: Codable {
+    var entries: [Entry]
+}

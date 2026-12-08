@@ -1,0 +1,261 @@
+import Foundation
+
+/// A message for the person: what just happened, or what went wrong.
+public struct Notice: Equatable, Sendable {
+    public var text: String
+    public var isError: Bool
+
+    public init(text: String, isError: Bool) {
+        self.text = text
+        self.isError = isError
+    }
+}
+
+/// The one-line state at the top of the panel and behind the menu bar icon.
+public struct Summary: Equatable, Sendable {
+    public enum Kind: Sendable { case setup, ok, working, attention }
+    public var kind: Kind
+    public var text: String
+}
+
+/// Where a restore reads from.
+public enum RestoreSource: Equatable, Sendable {
+    case google
+    /// An external drive; `version` nil means the latest.
+    case drive(name: String, version: String?)
+}
+
+/// Everything the panel shows and every action its buttons trigger. Each
+/// action runs an engine command and then reloads the status; the engine
+/// decides, this only reports.
+@MainActor
+public final class AppModel: ObservableObject {
+    @Published public private(set) var status: Status?
+    @Published public private(set) var syncing = false
+    /// What is running right now, in words; nil when idle.
+    @Published public private(set) var activity: String?
+    @Published public var notice: Notice?
+    /// The sync running now, as the engine reports it; nil when idle.
+    @Published public private(set) var progress: LiveProgress?
+
+    public let engine: Engine
+
+    public init(engine: Engine) {
+        self.engine = engine
+    }
+
+    // --- reading ---------------------------------------------------------------
+
+    public func refresh() async {
+        do {
+            let fresh = try await engine.status()
+            status = fresh
+            progress = fresh.progress
+        } catch {
+            if status == nil { fail(error) }
+        }
+    }
+
+    public var summary: Summary {
+        if let progress { return Summary(kind: .working, text: progress.headline) }
+        guard let status else { return Summary(kind: .setup, text: "Starting…") }
+        if syncing { return Summary(kind: .working, text: "Syncing…") }
+        if let activity { return Summary(kind: .working, text: activity) }
+        if !status.signedIn && status.drives.isEmpty {
+            return Summary(kind: .setup, text: status.remote.isEmpty ? "Choose where backups go" : "Google Drive is not reachable")
+        }
+        if status.items.isEmpty && status.phone.lastBackup == 0 {
+            return Summary(kind: .setup, text: "Add a folder to back up")
+        }
+        let failing = status.items.filter { item in
+            !item.paused && (!item.lastError.isEmpty || item.drives.values.contains { !$0.lastError.isEmpty })
+        }
+        let sick = status.drives.filter { !$0.lastError.isEmpty }
+        if !failing.isEmpty || !sick.isEmpty {
+            let count = failing.count + sick.count
+            return Summary(kind: .attention, text: count == 1 ? "1 problem needs a look" : "\(count) problems need a look")
+        }
+        if Self.isStale(status.items) {
+            return Summary(kind: .attention, text: "Nothing has synced for a week")
+        }
+        let last = status.items.compactMap { Format.date($0.lastSync) }.max()
+        return Summary(kind: .ok, text: last.map { "Up to date · \(Format.ago($0))" } ?? "Ready to sync")
+    }
+
+    /// Ask the engine how the running sync is going (it only reads a file).
+    /// When a run has just ended, the rest of the picture is reloaded.
+    public func pollProgress() async {
+        guard let now = try? await engine.progress() else {
+            if progress != nil { progress = nil; await refresh() }
+            return
+        }
+        let ended = progress != nil && now == nil
+        if now != progress { progress = now }
+        if ended { await refresh() }
+    }
+
+    /// Whether the app should keep asking for progress while the panel is closed.
+    public var shouldWatch: Bool { progress != nil || syncing }
+
+    /// True when there are active items and none has synced for 7 days.
+    public static func isStale(_ items: [Item], now: Date = Date()) -> Bool {
+        let active = items.filter { !$0.paused }
+        guard !active.isEmpty else { return false }
+        let newest = active.compactMap { item in
+            ([item.lastSync] + item.drives.values.map(\.lastSync)).compactMap { Format.date($0) }.max()
+        }.max()
+        guard let newest else { return false } // never synced yet is "new", not "stale"
+        return now.timeIntervalSince(newest) > 7 * 86_400
+    }
+
+    // --- doing -----------------------------------------------------------------
+
+    private func fail(_ error: Error) {
+        notice = Notice(text: error.localizedDescription, isError: true)
+    }
+
+    /// Run one engine action, say what is going on meanwhile, reload afterwards.
+    private func act(_ doing: String, done: String? = nil, _ work: () async throws -> Void) async {
+        activity = doing
+        do {
+            try await work()
+            if let done { notice = Notice(text: done, isError: false) }
+        } catch {
+            fail(error)
+        }
+        activity = nil
+        await refresh()
+    }
+
+    public func syncNow(_ name: String? = nil) async {
+        guard !syncing else { return }
+        syncing = true
+        do {
+            let results = try await engine.sync(name)
+            let problems = results.flatMap { result in result.problems.map { "\(result.name): \($0)" } }
+            if let first = problems.first {
+                notice = Notice(text: problems.count == 1 ? first : "\(first) (and \(problems.count - 1) more)", isError: true)
+            } else if results.contains(where: { $0.state == "waiting" }) {
+                notice = Notice(text: "Google Drive cannot be reached right now. It will catch up later.", isError: false)
+            } else {
+                notice = nil
+            }
+        } catch {
+            fail(error)
+        }
+        syncing = false
+        await refresh()
+    }
+
+    /// The numbers to show before adding: files, size, ignored. Nil when the
+    /// engine cannot look (the reason is shown as a notice).
+    public func previewFolder(_ url: URL) async -> Preview? {
+        do {
+            return try await engine.previewFolder(url.path).preview
+        } catch {
+            fail(error)
+            return nil
+        }
+    }
+
+    public func addFolder(_ url: URL, password: String?) async {
+        await act("Adding \(url.lastPathComponent)…") {
+            let added = try await self.engine.addFolder(url.path, password: password)
+            let preview = added.preview
+            self.notice = Notice(
+                text: "Added \(added.item.name): \(Format.count(preview.totalFiles, "file")), \(Format.bytes(preview.totalBytes)), \(preview.ignored) ignored. Scheduled backups start in 10 minutes, or now with Sync Now.",
+                isError: false)
+        }
+    }
+
+    public func remove(_ item: Item) async {
+        await act("Removing \(item.name)…", done: "Stopped syncing \(item.name). Its copies were left in place.") {
+            try await self.engine.ok(["folder", "remove", item.name])
+        }
+    }
+
+    public func setPaused(_ item: Item, _ paused: Bool) async {
+        await act(paused ? "Pausing…" : "Resuming…") {
+            try await self.engine.ok(["folder", paused ? "pause" : "resume", item.name])
+        }
+    }
+
+    public func versions(of item: Item) async -> [Version] {
+        (try? await engine.versions(of: item.name)) ?? []
+    }
+
+    /// What is backed up directly inside `folder` of an item ("" for its top
+    /// level). Ignored files are left out, as the engine decides.
+    public func files(of item: Item, in folder: String) async -> [Entry] {
+        // "--" so that a name starting with a dash is not read as an option.
+        let arguments = ["folder", "files", "--json", "--", item.name] + (folder.isEmpty ? [] : [folder])
+        guard let output = try? await engine.run(arguments), output.code == 0 else { return [] }
+        return (try? JSONDecoder().decode(Listing.self, from: output.stdout))?.entries ?? []
+    }
+
+    public func restore(_ item: Item, to destination: URL, from source: RestoreSource) async {
+        await act("Restoring \(item.name)…", done: "\(item.name) was restored to \(destination.path).") {
+            switch source {
+            case .google:
+                try await self.engine.ok(["folder", "restore", item.name, destination.path])
+            case let .drive(name, version):
+                let at = version.map { ["--at", $0] } ?? []
+                try await self.engine.ok(["restore", item.name, destination.path, "--from", name] + at)
+            }
+        }
+    }
+
+    /// Google sign-in in the browser; everything then goes into `folder` on Drive.
+    public func signIn(folder: String) async {
+        await act("Waiting for the Google sign-in in your browser…", done: "Signed in. Files go to the Drive folder “\(folder)”.") {
+            try await self.engine.ok(["login", "--folder", folder])
+        }
+    }
+
+    public func addDrive(_ url: URL, password: String) async {
+        await act("Setting up \(url.lastPathComponent)…", done: "\(url.lastPathComponent) is set up. It is backed up to whenever it is plugged in.") {
+            try await self.engine.ok(["drive", "add", url.path, "--password-stdin"], input: password + "\n")
+        }
+    }
+
+    public func removeDrive(_ name: String) async {
+        await act("Removing \(name)…", done: "Stopped using \(name). The backups on it were left in place.") {
+            try await self.engine.ok(["drive", "remove", name])
+        }
+    }
+
+    public func checkDrive(_ name: String) async {
+        await act("Checking the backups on \(name)…", done: "The backups on \(name) are in order.") {
+            try await self.engine.ok(["drive", "check", name])
+        }
+    }
+
+    public func setAutomatic(_ on: Bool) async {
+        await act(on ? "Turning on automatic sync…" : "Turning off automatic sync…") {
+            try await self.engine.ok(["schedule", on ? "install" : "remove"])
+        }
+    }
+
+    /// The file with ignore rules for all items, created if needed.
+    public func ignoreFile() async -> URL? {
+        struct Answer: Decodable { let path: String }
+        do {
+            return URL(fileURLWithPath: try await engine.json(Answer.self, ["ignore"]).path)
+        } catch {
+            fail(error)
+            return nil
+        }
+    }
+
+    public func setUpPhone(password: String) async {
+        await act("Setting up the iPhone. Confirm on the phone if it asks…", done: "The iPhone is set up for encrypted backups.") {
+            try await self.engine.ok(["init", "--password-stdin"], input: password + "\n")
+        }
+    }
+
+    public func backUpPhone() async {
+        await act("Backing up the iPhone. This can take a long time…", done: "The iPhone was backed up.") {
+            try await self.engine.ok(["run"])
+        }
+    }
+}
