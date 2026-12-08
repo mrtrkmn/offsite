@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="linear-gradient-1" x1="512" y1="100" x2="512" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2a1a10"/>
+      <stop offset="1" stop-color="#120b07"/>
+    </linearGradient>
+    <radialGradient id="radial-gradient-1" cx="512" cy="520" r="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9a2a" stop-opacity="0.55"/>
+      <stop offset="0.55" stop-color="#e0701a" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#e0701a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="radial-gradient-2" cx="512" cy="807" r="212" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#000000" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="linear-gradient-2" x1="397" y1="243" x2="627" y2="333" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffe07a"/>
+      <stop offset="1" stop-color="#ffc44a"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-3" x1="569" y1="243" x2="789" y2="433" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f9b443"/>
+      <stop offset="1" stop-color="#ee962a"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-4" x1="669" y1="405" x2="789" y2="635" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e58a22"/>
+      <stop offset="1" stop-color="#d06f15"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-5" x1="569" y1="575" x2="789" y2="797" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#b95a0e"/>
+      <stop offset="1" stop-color="#963f07"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-6" x1="397" y1="675" x2="627" y2="797" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#a84b0a"/>
+      <stop offset="1" stop-color="#7e3205"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-7" x1="235" y1="575" x2="427" y2="797" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d47a18"/>
+      <stop offset="1" stop-color="#b85f0f"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-8" x1="235" y1="405" x2="327" y2="635" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffc24e"/>
+      <stop offset="1" stop-color="#f2a033"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-9" x1="235" y1="243" x2="427" y2="433" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff0b8"/>
+      <stop offset="1" stop-color="#ffd36e"/>
+    </linearGradient>
+    <radialGradient id="radial-gradient-3" cx="450" cy="400" r="390.512" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffd976"/>
+      <stop offset="0.5" stop-color="#f39a24"/>
+      <stop offset="1" stop-color="#c8650f"/>
+    </radialGradient>
+    <radialGradient id="radial-gradient-4" cx="318" cy="330" r="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <title>icon-d</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path id="base" d="M285 100 L739 100 C841.173 100 924 182.827 924 285 L924 739 C924 841.173 841.173 924 739 924 L285 924 C182.827 924 100 841.173 100 739 L100 285 C100 182.827 182.827 100 285 100 Z" fill="url(#linear-gradient-1)"/>
+    <circle id="glow" cx="512" cy="520" r="380" fill="url(#radial-gradient-1)"/>
+    <ellipse id="ground_shadow" data-name="ground shadow" cx="512" cy="807" rx="212" ry="22" fill="url(#radial-gradient-2)"/>
+    <polygon id="facet0" points="397.2,242.8 626.8,242.8 568.8,333.1 427.2,333.1" fill="url(#linear-gradient-2)"/>
+    <polygon id="facet1" points="626.8,242.8 789.2,405.2 668.9,433.2 568.8,333.1" fill="url(#linear-gradient-3)"/>
+    <polygon id="facet2" points="789.2,405.2 789.2,634.8 668.9,574.8 668.9,433.2" fill="url(#linear-gradient-4)"/>
+    <polygon id="facet3" points="789.2,634.8 626.8,797.2 568.8,674.9 668.9,574.8" fill="url(#linear-gradient-5)"/>
+    <polygon id="facet4" points="626.8,797.2 397.2,797.2 427.2,674.9 568.8,674.9" fill="url(#linear-gradient-6)"/>
+    <polygon id="facet5" points="397.2,797.2 234.8,634.8 327.1,574.8 427.2,674.9" fill="url(#linear-gradient-7)"/>
+    <polygon id="facet6" points="234.8,634.8 234.8,405.2 327.1,433.2 327.1,574.8" fill="url(#linear-gradient-8)"/>
+    <polygon id="facet7" points="234.8,405.2 397.2,242.8 427.2,333.1 327.1,433.2" fill="url(#linear-gradient-9)"/>
+    <polygon id="table" points="427.2,333.1 568.8,333.1 668.9,433.2 668.9,574.8 568.8,674.9 427.2,674.9 327.1,574.8 327.1,433.2" fill="url(#radial-gradient-3)"/>
+    <path d="M412.885 481.245 C411.885 474.135 416.839 467.562 423.949 466.563 L471.482 459.882 C478.592 458.883 485.165 463.837 486.164 470.946 L487.417 479.859 L564.658 469.003 C573.408 467.774 581.499 473.87 582.729 482.621 L594.698 567.784 C595.928 576.534 589.831 584.625 581.08 585.855 L446.404 604.783 C437.653 606.012 429.563 599.916 428.333 591.165 L416.364 506.002 C416.079 503.977 416.187 501.987 416.629 500.11 C415.718 498.629 415.09 496.941 414.833 495.109 Z" fill="#3a1806" opacity="0.72"/>
+    <line id="folder_lip" data-name="folder lip" x1="428.772" y1="522.435" x2="579.292" y2="501.281" fill="none" stroke="#7a3a0c" stroke-width="6" stroke-linecap="round" stroke-miterlimit="10" opacity="0.6"/>
+    <polygon id="rim" points="397.2,242.8 626.8,242.8 789.2,405.2 789.2,634.8 626.8,797.2 397.2,797.2 234.8,634.8 234.8,405.2" fill="none" stroke="#ffe9b0" stroke-width="4" stroke-linejoin="round" opacity="0.4"/>
+    <polygon id="table_edge" data-name="table edge" points="427.2,333.1 568.8,333.1 668.9,433.2 668.9,574.8 568.8,674.9 427.2,674.9 327.1,574.8 327.1,433.2" fill="none" stroke="#fff1c8" stroke-width="4" stroke-linejoin="round" opacity="0.55"/>
+    <path id="facet_edges" data-name="facet edges" d="M397.2 242.8 L427.2 333.1 M626.8 242.8 L568.8 333.1 M789.2 405.2 L668.9 433.2 M789.2 634.8 L668.9 574.8 M626.8 797.2 L568.8 674.9 M397.2 797.2 L427.2 674.9 M234.8 634.8 L327.1 574.8 M234.8 405.2 L327.1 433.2" fill="none" stroke="#ffe9b0" stroke-width="3" stroke-miterlimit="10" opacity="0.35"/>
+    <path id="table_highlight" data-name="table highlight" d="M350 470 C350 410 395 362 450 352 C410 380 385 420 380 470 Z" fill="#ffffff" opacity="0.45"/>
+    <circle id="sparkle_glow" data-name="sparkle glow" cx="318" cy="330" r="28" fill="url(#radial-gradient-4)"/>
+    <polygon id="sparkle" points="318,290 322.95,325.05 358,330 322.95,334.95 318,370 313.05,334.95 278,330 313.05,325.05" fill="#ffffff"/>
+  </g>
+</svg>

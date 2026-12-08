@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="linear-gradient-1" x1="512" y1="924" x2="512" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0e8f8a"/>
+      <stop offset="1" stop-color="#3ccb8f"/>
+    </linearGradient>
+  </defs>
+  <title>icon-b</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path id="base" d="M285 100 L739 100 C841.173 100 924 182.827 924 285 L924 739 C924 841.173 841.173 924 739 924 L285 924 C182.827 924 100 841.173 100 739 L100 285 C100 182.827 182.827 100 285 100 Z" fill="url(#linear-gradient-1)"/>
+    <line id="arrow_shaft" data-name="arrow shaft" x1="512" y1="588" x2="512" y2="490" fill="none" stroke="#ffffff" stroke-width="40" stroke-linecap="round" stroke-miterlimit="10"/>
+    <polyline id="arrow_head" data-name="arrow head" points="470,530 512,488 554,530" fill="none" stroke="#ffffff" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="drive" d="M346 626 L678 626 C702.301 626 722 645.699 722 670 L722 718 C722 742.301 702.301 762 678 762 L346 762 C321.699 762 302 742.301 302 718 L302 670 C302 645.699 321.699 626 346 626 Z" fill="#ffffff"/>
+    <circle id="drive_light" data-name="drive light" cx="652" cy="694" r="18" fill="#14a18a"/>
+    <path d="M451.094 323.45 C464.652 287.539 499.344 262 540 262 C590.79 262 632.271 301.857 634.871 352 L653 352 C680.062 352 702 373.938 702 401 C702 428.062 680.062 450 653 450 L559.484 450 L520.516 450 L371 450 C343.938 450 322 428.062 322 401 C322 375.014 342.229 353.752 367.799 352.103 C378.792 331.794 400.285 318 425 318 C434.281 318 443.107 319.945 451.094 323.45 Z" fill="#ffffff"/>
+  </g>
+</svg>

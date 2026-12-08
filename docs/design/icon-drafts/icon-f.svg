@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="linear-gradient-1" x1="512" y1="100" x2="512" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0b1026"/>
+      <stop offset="1" stop-color="#1a1f4a"/>
+    </linearGradient>
+    <radialGradient id="radial-gradient-1" cx="512" cy="512" r="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6a7cff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#6a7cff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="radial-gradient-2" cx="522" cy="555" r="285" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#03050f" stop-opacity="0.6"/>
+      <stop offset="0.7" stop-color="#03050f" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#03050f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="linear-gradient-2" x1="280" y1="260" x2="600" y2="620" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8eebff"/>
+      <stop offset="0.5" stop-color="#2fa8ff"/>
+      <stop offset="1" stop-color="#1f5fe0"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-3" x1="440" y1="420" x2="760" y2="780" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff8be0"/>
+      <stop offset="0.5" stop-color="#c04bf0"/>
+      <stop offset="1" stop-color="#6a2bd8"/>
+    </linearGradient>
+    <radialGradient id="radial-gradient-3" cx="512" cy="512" r="125" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.6" stop-color="#f4f0ff"/>
+      <stop offset="1" stop-color="#c9d8ff"/>
+    </radialGradient>
+    <linearGradient id="linear-gradient-4" x1="280" y1="260" x2="560" y2="600" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.1"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.35"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-5" x1="440" y1="420" x2="720" y2="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.1"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.35"/>
+    </linearGradient>
+  </defs>
+  <title>icon-f</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path id="base" d="M285 100 L739 100 C841.173 100 924 182.827 924 285 L924 739 C924 841.173 841.173 924 739 924 L285 924 C182.827 924 100 841.173 100 739 L100 285 C100 182.827 182.827 100 285 100 Z" fill="url(#linear-gradient-1)"/>
+    <circle id="ambient_glow" data-name="ambient glow" cx="512" cy="512" r="360" fill="url(#radial-gradient-1)"/>
+    <circle id="drop_shadow" data-name="drop shadow" cx="522" cy="555" r="285" fill="url(#radial-gradient-2)"/>
+    <circle id="cyan_disc" data-name="cyan disc" cx="432" cy="432" r="205" fill="url(#linear-gradient-2)" opacity="0.88"/>
+    <circle id="magenta_disc" data-name="magenta disc" cx="592" cy="592" r="205" fill="url(#linear-gradient-3)" opacity="0.86"/>
+    <path id="lens" d="M387 592 C387 478.782 478.782 387 592 387 C606.012 387 619.695 388.406 632.916 391.084 C635.594 404.305 637 417.988 637 432 C637 545.218 545.218 637 432 637 C417.988 637 404.305 635.594 391.084 632.916 C388.406 619.695 387 606.012 387 592 Z" fill="url(#radial-gradient-3)"/>
+    <circle id="cyan_rim" data-name="cyan rim" cx="432" cy="432" r="193" fill="none" stroke="url(#linear-gradient-4)" stroke-width="5" stroke-miterlimit="10"/>
+    <circle id="magenta_rim" data-name="magenta rim" cx="592" cy="592" r="193" fill="none" stroke="url(#linear-gradient-5)" stroke-width="5" stroke-miterlimit="10"/>
+    <path id="cyan_specular" data-name="cyan specular" d="M285 420 C290 340 345 285 420 272 C365 300 322 350 312 420 Z" fill="#ffffff" opacity="0.45"/>
+  </g>
+</svg>

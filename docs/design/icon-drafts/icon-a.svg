@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="linear-gradient-1" x1="512" y1="924" x2="512" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1e5bd8"/>
+      <stop offset="1" stop-color="#4da3ff"/>
+    </linearGradient>
+  </defs>
+  <title>icon-a</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path id="base" d="M285 100 L739 100 C841.173 100 924 182.827 924 285 L924 739 C924 841.173 841.173 924 739 924 L285 924 C182.827 924 100 841.173 100 739 L100 285 C100 182.827 182.827 100 285 100 Z" fill="url(#linear-gradient-1)"/>
+    <path id="back_copy" data-name="back copy" d="M359 262 L575 262 C603.719 262 627 285.281 627 314 L627 620 C627 648.719 603.719 672 575 672 L359 672 C330.281 672 307 648.719 307 620 L307 314 C307 285.281 330.281 262 359 262 Z" fill="#ffffff" opacity="0.45"/>
+    <path id="shadow" d="M449 366 L665 366 C693.719 366 717 389.281 717 418 L717 724 C717 752.719 693.719 776 665 776 L449 776 C420.281 776 397 752.719 397 724 L397 418 C397 389.281 420.281 366 449 366 Z" fill="#0b2e7a" opacity="0.18"/>
+    <path id="front_copy" data-name="front copy" d="M449 352 L665 352 C693.719 352 717 375.281 717 404 L717 710 C717 738.719 693.719 762 665 762 L449 762 C420.281 762 397 738.719 397 710 L397 404 C397 375.281 420.281 352 449 352 Z" fill="#ffffff"/>
+    <polyline id="check" points="482,565 535,618 634,500" fill="none" stroke="#1e5bd8" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
