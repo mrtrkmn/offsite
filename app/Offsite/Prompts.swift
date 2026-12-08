@@ -1,0 +1,143 @@
+import AppKit
+import OffsiteKit
+
+/// The small system dialogs the app needs: choosing files and typing passwords.
+@MainActor
+enum Prompts {
+    /// Ask for a new password twice. Returns nil when cancelled or unusable.
+    static func newPassword(title: String, message: String) -> String? {
+        let first = NSSecureTextField(frame: NSRect(x: 0, y: 30, width: 260, height: 22))
+        let second = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 22))
+        first.placeholderString = "Password"
+        second.placeholderString = "Repeat password"
+        let fields = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 52))
+        fields.addSubview(first)
+        fields.addSubview(second)
+        first.nextKeyView = second
+
+        while true {
+            let alert = NSAlert()
+            alert.messageText = title
+            alert.informativeText = message
+            alert.accessoryView = fields
+            alert.addButton(withTitle: "OK")
+            alert.addButton(withTitle: "Cancel")
+            alert.window.initialFirstResponder = first
+            NSApp.activate(ignoringOtherApps: true)
+            guard alert.runModal() == .alertFirstButtonReturn else { return nil }
+            if first.stringValue.isEmpty {
+                continue
+            }
+            if first.stringValue == second.stringValue {
+                return first.stringValue
+            }
+            second.stringValue = ""
+            alert.informativeText = "The two passwords were not the same. Please type them again."
+        }
+    }
+
+    /// Ask for a password that already exists.
+    static func existingPassword(title: String, message: String) -> String? {
+        let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 22))
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = message
+        alert.accessoryView = field
+        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: "Cancel")
+        alert.window.initialFirstResponder = field
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn, !field.stringValue.isEmpty else { return nil }
+        return field.stringValue
+    }
+
+    static func chooseFolder(prompt: String, message: String, startAt: String? = nil, files: Bool = false) -> URL? {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = files
+        panel.allowsMultipleSelection = false
+        panel.canCreateDirectories = true
+        panel.prompt = prompt
+        panel.message = message
+        if let startAt { panel.directoryURL = URL(fileURLWithPath: startAt) }
+        NSApp.activate(ignoringOtherApps: true)
+        return panel.runModal() == .OK ? panel.url : nil
+    }
+
+    static func addFolder(_ model: AppModel) {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Add"
+        panel.message = "Choose a folder or a file to keep backed up."
+        let lock = NSButton(checkboxWithTitle: "Protect with a password (encrypted before upload)", target: nil, action: nil)
+        panel.accessoryView = lock
+        panel.isAccessoryViewDisclosed = true
+        NSApp.activate(ignoringOtherApps: true)
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let locked = lock.state == .on
+        Task { @MainActor in
+            // Show what would be backed up before anything is registered.
+            guard let preview = await model.previewFolder(url) else { return }
+            let alert = NSAlert()
+            alert.messageText = "Add “\(url.lastPathComponent)”?"
+            alert.informativeText = "\(Format.count(preview.totalFiles, "file")), \(Format.bytes(preview.totalBytes)), \(preview.ignored) ignored. Ignore rules can still be changed before the first backup."
+            alert.addButton(withTitle: "Add")
+            alert.addButton(withTitle: "Cancel")
+            NSApp.activate(ignoringOtherApps: true)
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+            var password: String?
+            if locked {
+                password = newPassword(
+                    title: "Password for “\(url.lastPathComponent)”",
+                    message: "The files are encrypted with this password before they are uploaded. It is kept in your keychain. If it is lost, these backups cannot be opened by anyone.")
+                if password == nil { return }
+            }
+            await model.addFolder(url, password: password)
+        }
+    }
+
+    static func confirmRemove(_ item: Item, _ model: AppModel) {
+        let alert = NSAlert()
+        alert.messageText = "Stop syncing “\(item.name)”?"
+        alert.informativeText = "Nothing is deleted. The files on this Mac, the copy on Google Drive and the versions on external drives all stay where they are."
+        alert.addButton(withTitle: "Stop Syncing")
+        alert.addButton(withTitle: "Cancel")
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertFirstButtonReturn {
+            Task { await model.remove(item) }
+        }
+    }
+
+    static func openIgnoreRules(_ model: AppModel) {
+        Task {
+            guard let url = await model.ignoreFile() else { return }
+            // Opens in TextEdit; the file has no extension.
+            let textEdit = URL(fileURLWithPath: "/System/Applications/TextEdit.app")
+            _ = try? await NSWorkspace.shared.open([url], withApplicationAt: textEdit, configuration: .init())
+        }
+    }
+
+    static func addDrive(_ model: AppModel) {
+        guard let url = chooseFolder(
+            prompt: "Use This Drive",
+            message: "Choose the external drive. A folder named “offsite” is created on it (or an existing “gi-backup” store is used); nothing else on the drive is touched.",
+            startAt: "/Volumes") else { return }
+        // "gi-backup" is the store folder's name from before the rename; such a store is used where it is.
+        let existing = ["offsite", "gi-backup"].contains { FileManager.default.fileExists(atPath: url.appendingPathComponent("\($0)/config").path) }
+        let password = existing
+            ? existingPassword(title: "Password for the backups on “\(url.lastPathComponent)”", message: "This drive already holds Offsite backups. Enter their password to keep using them.")
+            : newPassword(title: "Password for “\(url.lastPathComponent)”", message: "Everything stored on the drive is encrypted with this password. It is kept in your keychain. If it is lost, the backups on this drive cannot be opened by anyone.")
+        guard let password else { return }
+        Task { await model.addDrive(url, password: password) }
+    }
+
+    static func setUpPhone(_ model: AppModel) {
+        let password = newPassword(
+            title: "iPhone backup password",
+            message: "The iPhone encrypts its backup with this password. If backup encryption is already on, enter the existing password twice. It is kept in your keychain. If it is lost, the backups cannot be opened by anyone.")
+        guard let password else { return }
+        Task { await model.setUpPhone(password: password) }
+    }
+}
