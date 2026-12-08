@@ -1,0 +1,15 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
+dist/
+
+# Rust
+/target/
+# Xcode
+app/build/
+xcuserdata/
+.DS_Store
+app/Kit/.build/
+app/Kit/.swiftpm/
+*.xcuserstate
