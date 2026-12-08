@@ -1,0 +1,76 @@
+# Contributing to Offsite
+
+Thanks for helping. Offsite handles people's only copies of their files, so
+changes are judged first on whether they can lose data.
+
+## Ways to help
+
+- **Test on real hardware.** The iPhone backup and the WhatsApp archive have
+  not run against a real device yet (see the status table in the
+  [README](README.md#project-status)).
+  A report of what happened on your Mac and phone is worth more than most code.
+  Use a throwaway data folder (`OFFSITE_HOME=/tmp/offsite-test`) and a test
+  Drive folder name.
+- **Report bugs** with the issue form. Include `offsite --version`, your macOS
+  version, the command you ran and its output (run it with `--json` if the
+  text output is unclear). Remove file names you do not want to share.
+- **Send pull requests** for open issues. For anything larger than a small fix,
+  open an issue first so we can agree on the approach.
+
+## Setting up
+
+```bash
+brew install rust rclone restic
+git clone https://github.com/mrtrkmn/offsite.git
+cd offsite
+cargo test
+(cd app/Kit && swift test)
+```
+
+`cargo test` runs extra checks against the real `rclone` and `restic` when they
+are installed. None of the tests touch your Google account, your drives or a
+phone.
+
+## Rules the code keeps
+
+A pull request must not break any of these. Each has tests; add one if your
+change touches the area.
+
+- Nothing unencrypted from the phone leaves the Mac. A failed or stale backup
+  is never sent anywhere.
+- Passwords never appear on a command line or in a file.
+- A missing or suddenly empty source folder never empties a destination.
+- Replaced and deleted files go to history or stay in earlier versions.
+- A store on a drive is created only by `drive add` and never replaced; only
+  the `offsite` folder on a drive is touched.
+- An unreachable destination is skipped and caught up later, not an error.
+- The app holds no sync logic. It runs the engine and shows its `--json`
+  output.
+
+## Code layout
+
+- `crates/offsite-core`: the engine. Outside programs sit behind one trait
+  each (`Mirror`, `Store`, `Phone`, `Secrets`), and every child process starts
+  in `runner.rs`, so tests can replace them.
+- `crates/offsite`: the command-line program. If you add a command, give it
+  `--json` output; the app depends on it.
+- `app/Kit`: the app's logic, tested with `swift test`. `app/Offsite`: SwiftUI
+  views only.
+
+## Pull requests
+
+- Keep each pull request to one change, with tests.
+- Run `cargo test`, `cargo clippy --all-targets` and, if you touched the app,
+  `swift test` in `app/Kit`.
+- Write user-facing text (messages, README) in plain words. Say what happened
+  and what to do next.
+- Update `CHANGELOG.md` under "Unreleased" for anything a user would notice.
+
+By contributing you agree that your work is released under the project's
+license, GPL-3.0-or-later.
+
+## Conduct
+
+Be kind and specific. Harassment and personal attacks are not accepted in
+issues, pull requests or anywhere else in the project. The maintainer may
+remove such content and block its author.
