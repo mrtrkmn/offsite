@@ -33,6 +33,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       prerelease: ${{ steps.version.outputs.prerelease }}
+      skip: ${{ steps.version.outputs.skip }}
     steps:
       - uses: actions/checkout@v4
       - id: version
@@ -41,6 +42,8 @@ jobs:
           EVENT: ${{ github.event_name }}
           INPUT_VERSION: ${{ inputs.version }}
           REF_NAME: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           if [ "$EVENT" = "workflow_dispatch" ]; then
             version="${INPUT_VERSION#v}"
@@ -60,13 +63,28 @@ jobs:
             echo "::error::The tag v$version already exists."
             exit 1
           fi
+          # Publishing a draft release creates its tag, and that tag starts this
+          # workflow again. The release is already there, so there is nothing to do.
+          skip=false
+          if gh release view "v$version" >/dev/null 2>&1; then
+            if [ "$EVENT" = "workflow_dispatch" ]; then
+              echo "::error::A release for v$version already exists."
+              exit 1
+            fi
+            echo "::notice::The release for v$version already exists; nothing to build."
+            skip=true
+          fi
           case "$version" in *-*) prerelease=true ;; *) prerelease=false ;; esac
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+          {
+            echo "version=$version"
+            echo "prerelease=$prerelease"
+            echo "skip=$skip"
+          } >> "$GITHUB_OUTPUT"
 
   test:
     name: Test
     needs: prepare
+    if: needs.prepare.outputs.skip != 'true'
     uses: ./.github/workflows/ci.yml
 
   build:
