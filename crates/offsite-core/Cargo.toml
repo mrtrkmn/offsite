@@ -24,6 +24,12 @@ idevice = { version = "=0.1.68", default-features = false, features = ["ring", "
 tokio = { version = "1", features = ["rt"], optional = true }
 sha1 = { version = "0.10", optional = true }
 libc = "0.2"
+# rclone's crypt format, for locked items without rclone (native-drive).
+scrypt = { version = "0.11", default-features = false, optional = true }
+crypto_secretbox = { version = "0.1", optional = true }
+aes = { version = "0.8", optional = true }
+data-encoding = { version = "2", optional = true }
+getrandom = { version = "0.2", optional = true }
 
 [features]
 # The Developer ID build: Google Drive through rclone, the iPhone and WhatsApp
@@ -34,7 +40,7 @@ rclone = []
 # The iPhone backup reaches Google Drive through rclone.
 phone = ["rclone", "dep:idevice", "dep:tokio", "dep:sha1", "dep:plist"]
 launchd = ["dep:plist"]
-native-drive = []
+native-drive = ["dep:scrypt", "dep:crypto_secretbox", "dep:aes", "dep:data-encoding", "dep:getrandom"]
 appstore = ["native-drive"]
 
 [dev-dependencies]
