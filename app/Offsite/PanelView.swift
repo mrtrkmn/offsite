@@ -34,6 +34,13 @@ struct PanelView: View {
                         ForEach(status.items) { item in
                             ItemRow(item: item, drives: status.drives) { openWindow(id: "restore", value: item.name); bringForward() }
                         }
+                        // Nothing set up here yet: perhaps a new Mac with backups waiting.
+                        if status.items.isEmpty {
+                            PlainRow(symbol: "magnifyingglass", title: String(localized: "Find Existing Backups…")) {
+                                openWindow(id: "find")
+                                bringForward()
+                            }
+                        }
                         #if !APPSTORE
                         PhoneRow(phone: status.phone) { settings() }
                         #endif

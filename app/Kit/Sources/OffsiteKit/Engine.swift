@@ -125,6 +125,11 @@ public struct Engine: Sendable {
         return try await json(Added.self, ["folder", "add", path] + named + lock, input: password.map { $0 + "\n" })
     }
 
+    /// Backups on Google Drive and the plugged-in drives, set up here or not.
+    public func discover() async throws -> Discovered {
+        try await json(Discovered.self, ["discover"])
+    }
+
     /// What adding `path` would back up; nothing is registered.
     public func previewFolder(_ path: String) async throws -> Added {
         try await json(Added.self, ["folder", "add", "--dry-run", "--fast", path])

@@ -255,6 +255,55 @@ public final class AppModel: ObservableObject {
         }
     }
 
+    // --- backups made elsewhere -------------------------------------------------
+
+    /// What is on Google Drive and the drives, including backups not set up on
+    /// this Mac; nil (and a notice) when the engine could not look.
+    public func discover() async -> Discovered? {
+        activity = String(localized: "Looking for backups…")
+        defer { activity = nil }
+        do {
+            return try await engine.discover()
+        } catch {
+            fail(error)
+            return nil
+        }
+    }
+
+    /// Restore a backup found on Google Drive into `destination`.
+    public func restoreFound(_ name: String, to destination: URL, password: String?) async -> Bool {
+        var restored = false
+        await act(String(localized: "Restoring \(name)…"), done: String(localized: "\(name) was restored to \(destination.path).")) {
+            let lock = password == nil ? [] : ["--password-stdin"]
+            try await self.engine.ok(["folder", "restore", name, destination.path] + lock, input: password.map { $0 + "\n" })
+            restored = true
+        }
+        return restored
+    }
+
+    /// Restore the latest version of `name` from a plugged-in drive.
+    public func restoreFromDrive(_ name: String, drive: String, to destination: URL) async -> Bool {
+        var restored = false
+        await act(String(localized: "Restoring \(name)…"), done: String(localized: "\(name) was restored to \(destination.path).")) {
+            try await self.engine.ok(["restore", name, destination.path, "--from", drive])
+            restored = true
+        }
+        return restored
+    }
+
+    /// Back up a restored folder under its old name, so what is already on
+    /// Google Drive is not uploaded again. How many files were already there;
+    /// nil when it could not be added.
+    public func continueBackingUp(_ url: URL, name: String, password: String?) async -> Int? {
+        var adopted: Int?
+        await act(String(localized: "Adding \(url.lastPathComponent)…"), done: String(localized: "\(name) is backed up from \(url.path) now.")) {
+            let added = try await self.engine.addFolder(url.path, name: name, password: password)
+            try? self.bookmarks?.remember(url)
+            adopted = added.adopted ?? 0
+        }
+        return adopted
+    }
+
     /// Google sign-in done by the app (App Store build): the engine checks the
     /// token with Google and keeps it in the keychain.
     public func signIn(clientID: String, refreshToken: String, folder: String) async {

@@ -11,8 +11,15 @@ final class AppModelTests: XCTestCase {
     var hasRclone = false
 
     override func setUp() async throws {
+        (root, model, hasRclone) = try Self.rig()
+    }
+
+    /// A model on the real engine, in a fresh folder, with Google Drive played
+    /// by a local rclone alias ("fake:macOS") when rclone is installed.
+    static func rig() throws -> (root: URL, model: AppModel, hasRclone: Bool) {
+        var hasRclone = false
         let engine = try XCTUnwrap(Self.engineBinary(), "build the engine first: cargo build")
-        root = FileManager.default.temporaryDirectory.appendingPathComponent("gikit-\(UUID().uuidString)").resolvingSymlinksInPath()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("gikit-\(UUID().uuidString)").resolvingSymlinksInPath()
         try FileManager.default.createDirectory(at: root.appendingPathComponent("drive"), withIntermediateDirectories: true)
         var env = [
             "OFFSITE_HOME": root.appendingPathComponent("home").path,
@@ -34,7 +41,8 @@ final class AppModelTests: XCTestCase {
             try "remote = \"fake:macOS\"\nphone_engine = \"pymobiledevice3\"\n".write(
                 to: root.appendingPathComponent("config.toml"), atomically: true, encoding: .utf8)
         }
-        model = AppModel(engine: Engine(binary: engine, configPath: root.appendingPathComponent("config.toml").path, environment: env))
+        let model = AppModel(engine: Engine(binary: engine, configPath: root.appendingPathComponent("config.toml").path, environment: env))
+        return (root, model, hasRclone)
     }
 
     override func tearDown() async throws {

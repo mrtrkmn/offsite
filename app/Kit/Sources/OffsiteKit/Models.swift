@@ -124,6 +124,9 @@ public struct Preview: Codable, Equatable, Sendable {
 public struct Added: Codable, Sendable {
     public var item: Item
     public var preview: Preview
+    /// Files already on Google Drive under this name, counted as backed up
+    /// (a folder restored from an earlier backup); nil from older engines.
+    public var adopted: Int?
 }
 
 public struct DriveResult: Codable, Equatable, Sendable {
@@ -175,4 +178,37 @@ public struct Entry: Codable, Equatable, Identifiable, Sendable {
 
 struct Listing: Codable {
     var entries: [Entry]
+}
+
+/// Backups found on Google Drive and the plugged-in drives, whether or not
+/// they are set up on this Mac (`offsite discover`).
+public struct Discovered: Codable, Equatable, Sendable {
+    /// nil when Google Drive cannot be reached or nobody is signed in.
+    public var googleDrive: [FoundItem]?
+    public var drives: [FoundOnDrive]
+    enum CodingKeys: String, CodingKey {
+        case drives
+        case googleDrive = "google_drive"
+    }
+}
+
+/// An item on Google Drive; `versions` are the times of its earlier copies
+/// (not listed for a locked item).
+public struct FoundItem: Codable, Equatable, Sendable, Identifiable {
+    public var name: String
+    public var locked: Bool
+    public var versions: [String]
+    public var id: String { name }
+}
+
+public struct FoundOnDrive: Codable, Equatable, Sendable {
+    public var drive: String
+    public var items: [FoundSeries]
+}
+
+/// An item's versions on one drive.
+public struct FoundSeries: Codable, Equatable, Sendable {
+    public var name: String
+    public var snapshots: Int
+    public var latest: String
 }

@@ -171,6 +171,16 @@
         }
       }
     },
+    "%lld earlier versions" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld eski sürüm"
+          }
+        }
+      }
+    },
     "%lld more… Show in Finder" : {
       "localizations" : {
         "tr" : {
@@ -191,6 +201,26 @@
         }
       }
     },
+    "%lld versions, latest %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sürüm, en sonuncusu %@"
+          }
+        }
+      }
+    },
+    "1 earlier version" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 eski sürüm"
+          }
+        }
+      }
+    },
     "1 file had a problem and is tried again" : {
       "localizations" : {
         "tr" : {
@@ -207,6 +237,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 sorun var"
+          }
+        }
+      }
+    },
+    "1 version, latest %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 sürüm, en sonuncusu %@"
           }
         }
       }
@@ -761,6 +801,36 @@
         }
       }
     },
+    "Find Backups" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yedekleri Bul"
+          }
+        }
+      }
+    },
+    "Find Backups…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yedekleri Bul…"
+          }
+        }
+      }
+    },
+    "Find Existing Backups…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Var Olan Yedekleri Bul…"
+          }
+        }
+      }
+    },
     "Finishing %@…" : {
       "localizations" : {
         "tr" : {
@@ -807,6 +877,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Google Drive"
+          }
+        }
+      }
+    },
+    "Google Drive cannot be reached or you are not signed in." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive'a ulaşılamıyor ya da giriş yapılmadı."
           }
         }
       }
@@ -901,6 +981,26 @@
         }
       }
     },
+    "Keep Backing Up" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yedeklemeye Devam Et"
+          }
+        }
+      }
+    },
+    "Keep backing up “%@” from this folder?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” bu klasörden yedeklenmeye devam etsin mi?"
+          }
+        }
+      }
+    },
     "Last backup" : {
       "localizations" : {
         "tr" : {
@@ -931,6 +1031,16 @@
         }
       }
     },
+    "Looking for backups…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yedekler aranıyor…"
+          }
+        }
+      }
+    },
     "Looking for changes in %@…" : {
       "localizations" : {
         "tr" : {
@@ -947,6 +1057,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yeri ya da adı değişti. Yeniden seç."
+          }
+        }
+      }
+    },
+    "No backups on Google Drive." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive'da yedek yok."
           }
         }
       }

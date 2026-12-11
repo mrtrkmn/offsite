@@ -58,6 +58,7 @@ private struct GeneralSettings: View {
     }
 
     @EnvironmentObject private var model: AppModel
+    @Environment(\.openWindow) private var openWindow
     @State private var folder = ""
     @State private var openAtLogin = SMAppService.mainApp.status == .enabled
     @AppStorage("notifyProblems") private var notifyProblems = true
@@ -85,6 +86,12 @@ private struct GeneralSettings: View {
                 Text(signInNote)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            }
+            Section {
+                Button("Find Backups…") {
+                    openWindow(id: "find")
+                    bringForward()
+                }
             }
             Section("Automatic") {
                 Toggle("Sync every hour, and when a drive is plugged in", isOn: Binding(

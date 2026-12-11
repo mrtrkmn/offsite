@@ -6,7 +6,7 @@ import SwiftUI
 @MainActor
 enum Snapshot {
     /// `--render-panel FILE [--open KEYS]`, `--render-preview FILE PATH`, `--render-settings FILE [--tab N]`,
-    /// `--render-restore FILE ITEM`; add `--dark` for dark mode.
+    /// `--render-restore FILE ITEM`, `--render-find FILE`; add `--dark` for dark mode.
     static func handle(_ arguments: [String]) -> Bool {
         func value(after flag: String, offset: Int = 1) -> String? {
             guard let at = arguments.firstIndex(of: flag), arguments.count > at + offset else { return nil }
@@ -23,6 +23,8 @@ enum Snapshot {
         } else if let path = value(after: "--render-settings") {
             let tab = Int(value(after: "--tab") ?? "0") ?? 0
             render(SettingsView(tab: tab).background(Color(nsColor: .windowBackgroundColor)), to: path, dark: dark)
+        } else if let path = value(after: "--render-find") {
+            render(FindBackupsView().background(Color(nsColor: .windowBackgroundColor)), to: path, dark: dark)
         } else if let path = value(after: "--render-restore"), let item = value(after: "--render-restore", offset: 2) {
             render(RestoreView(itemName: item).background(Color(nsColor: .windowBackgroundColor)), to: path, dark: dark)
         } else {

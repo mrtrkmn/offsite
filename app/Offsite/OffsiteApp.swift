@@ -34,6 +34,11 @@ struct OffsiteApp: App {
             RestoreView(itemName: name.wrappedValue ?? "").environmentObject(model)
         }
         .windowResizability(.contentSize)
+
+        Window("Find Backups", id: "find") {
+            FindBackupsView().environmentObject(model)
+        }
+        .windowResizability(.contentSize)
     }
 }
 

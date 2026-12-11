@@ -138,6 +138,17 @@ enum Prompts {
         Task { await model.relink(item, to: url, password: password) }
     }
 
+    /// After a backup found elsewhere was restored: back up the folder it went
+    /// into under the same name?
+    static func keepBackingUp(_ name: String) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Keep backing up “\(name)” from this folder?")
+        alert.addButton(withTitle: String(localized: "Keep Backing Up"))
+        alert.addButton(withTitle: String(localized: "Not Now"))
+        NSApp.activate(ignoringOtherApps: true)
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
     static func confirmRemove(_ item: Item, _ model: AppModel) {
         let alert = NSAlert()
         alert.messageText = String(localized: "Stop syncing “\(item.name)”?")
