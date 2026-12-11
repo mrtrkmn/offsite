@@ -9,6 +9,7 @@ dist/
 # Xcode
 app/build/
 app/build-signed/
+app/build-appstore/
 xcuserdata/
 .DS_Store
 app/Kit/.build/
