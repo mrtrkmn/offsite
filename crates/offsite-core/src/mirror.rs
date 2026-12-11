@@ -45,6 +45,15 @@ pub fn now_stamp() -> String {
     Utc::now().format(STAMP_FORMAT).to_string()
 }
 
+/// A file found under a remote place, with `/`-separated path relative to it.
+/// Under a lock context the path and size are the plain ones.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RemoteFile {
+    pub rel: String,
+    pub size: u64,
+    pub mtime_ns: i64,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct Space {
     pub total: Option<u64>,
@@ -83,6 +92,8 @@ pub trait Mirror {
     fn sync_dir(&self, source: &Path, to: &str, history: Option<&str>) -> Result<()>;
     /// Folder names directly under `at`, or None if `at` is not there.
     fn list_dirs(&self, at: &str, env: &Env) -> Option<Vec<String>>;
+    /// Every file under `at`; None if `at` is not there.
+    fn list_files(&self, at: &str, env: &Env) -> Result<Option<Vec<RemoteFile>>>;
     fn purge(&self, at: &str, env: &Env) -> Result<()>;
     fn delete_file(&self, at: &str);
     fn write_file(&self, at: &str, text: &str) -> Result<()>;
@@ -449,6 +460,34 @@ impl Mirror for Rclone<'_> {
     fn list_dirs(&self, at: &str, env: &Env) -> Option<Vec<String>> {
         let out = self.runner.run(&Cmd::new([RCLONE, "lsf", at, "--dirs-only"]).env(env).capture()).ok()?;
         out.ok().then(|| out.stdout.lines().map(|l| l.trim().trim_end_matches('/').to_string()).filter(|l| !l.is_empty()).collect())
+    }
+
+    fn list_files(&self, at: &str, env: &Env) -> Result<Option<Vec<RemoteFile>>> {
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "PascalCase")]
+        struct Listed {
+            path: String,
+            size: i64,
+            mod_time: String,
+        }
+        let out = self.runner.run(&Cmd::new([RCLONE, "lsjson", "-R", "--files-only", at]).env(env).capture())?;
+        if out.code == 3 {
+            return Ok(None); // rclone: directory not found
+        }
+        if !out.ok() {
+            bail!("'rclone lsjson {at}' failed with exit code {}. {}", out.code, out.stderr.lines().last().unwrap_or(""));
+        }
+        let listed: Vec<Listed> = serde_json::from_str(&out.stdout).map_err(|err| crate::Error::msg(format!("rclone listed {at} oddly: {err}")))?;
+        Ok(Some(
+            listed
+                .into_iter()
+                .map(|f| RemoteFile {
+                    rel: f.path,
+                    size: f.size.max(0) as u64,
+                    mtime_ns: DateTime::parse_from_rfc3339(&f.mod_time).ok().and_then(|t| t.timestamp_nanos_opt()).unwrap_or(0),
+                })
+                .collect(),
+        ))
     }
 
     fn purge(&self, at: &str, env: &Env) -> Result<()> {

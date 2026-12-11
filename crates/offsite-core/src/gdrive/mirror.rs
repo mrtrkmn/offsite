@@ -17,7 +17,8 @@ use chrono::{DateTime, Utc};
 
 use super::api::{DriveApi, DriveFile};
 use crate::crypt::{sealed_size, Cipher};
-use crate::mirror::{Mirror, Space, LOCK_PASSWORD, LOCK_REMOTE, LOCK_TARGET};
+use crate::crypt::plain_size;
+use crate::mirror::{Mirror, RemoteFile, Space, LOCK_PASSWORD, LOCK_REMOTE, LOCK_TARGET};
 use crate::progress::Live;
 use crate::runner::Env;
 use crate::{bail, Error, Result};
@@ -230,6 +231,27 @@ impl<A: DriveApi> GoogleDrive<A> {
         Ok(())
     }
 
+    fn list_tree(&self, folder: &str, prefix: &str, cipher: &Option<Rc<Cipher>>, out: &mut Vec<RemoteFile>) -> Result<()> {
+        for file in self.api.children(folder, None)? {
+            let name = match cipher {
+                Some(cipher) => cipher.decrypt_name(&file.name)?,
+                None => file.name.clone(),
+            };
+            let rel = if prefix.is_empty() { name } else { format!("{prefix}/{name}") };
+            if file.folder {
+                self.list_tree(&file.id, &rel, cipher, out)?;
+                continue;
+            }
+            let size = match cipher {
+                Some(_) => plain_size(file.size).unwrap_or(0),
+                None => file.size,
+            };
+            let mtime_ns = file.modified.and_then(|t| t.timestamp_nanos_opt()).unwrap_or(0);
+            out.push(RemoteFile { rel, size, mtime_ns });
+        }
+        Ok(())
+    }
+
     /// The parent folder's id and the name, for a remote string naming one thing.
     fn parent_and_name(&self, at: &str, create: bool) -> Result<Option<(String, String)>> {
         let place = self.place(at, &Env::new())?;
@@ -307,6 +329,14 @@ impl<A: DriveApi> Mirror for GoogleDrive<A> {
                 })
                 .collect(),
         )
+    }
+
+    fn list_files(&self, at: &str, env: &Env) -> Result<Option<Vec<RemoteFile>>> {
+        let place = self.place(at, env)?;
+        let Some(folder) = self.folder(&place.segments, false)? else { return Ok(None) };
+        let mut out = Vec::new();
+        self.list_tree(&folder, "", &place.cipher, &mut out)?;
+        Ok(Some(out))
     }
 
     fn purge(&self, at: &str, env: &Env) -> Result<()> {

@@ -3,6 +3,7 @@
 #[cfg(feature = "phone")]
 pub mod backupdir;
 pub mod config;
+pub mod discover;
 #[cfg(feature = "native-drive")]
 pub mod crypt;
 #[cfg(feature = "native-drive")]

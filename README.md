@@ -195,7 +195,14 @@ offsite sync                            # do it now
 offsite status                          # includes one line about a sync that is running
 offsite folder files Documents [SUBFOLDER]   # what is backed up, one level at a time
 offsite folder restore Documents ~/Restored
+offsite discover                        # backups on Drive and plugged-in drives, also those not set up on this Mac
 ```
+
+**On a new Mac.** After signing in to the same Google account and adding
+the same drives, `offsite discover` lists what is there even though nothing
+is set up yet. `offsite folder restore NAME DEST` brings a Drive backup back
+(`--password-stdin` for a locked one) and `offsite restore NAME DEST --from
+DRIVE` one from a drive.
 
 **Look before the first backup.** `folder add --dry-run PATH` and
 `folder preview NAME` print the file count, total size, how many things are

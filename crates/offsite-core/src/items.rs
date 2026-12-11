@@ -11,7 +11,8 @@ use crate::ignore::{self, Files};
 use crate::{bail, Error, Home, Result};
 
 /// Names that would collide with the tool's own folders on Drive.
-const RESERVED: &[&str] = &["locked", "backup", "history", ".history", "whatsapp"];
+/// Names Offsite uses on Google Drive itself; no item can have them.
+pub const RESERVED: &[&str] = &["locked", "backup", "history", ".history", "whatsapp"];
 
 fn yes() -> bool {
     true

@@ -6,6 +6,12 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `offsite discover` lists the backups on Google Drive and on plugged-in
+  drives, also those not set up on this Mac, with their earlier versions.
+- `offsite folder restore` brings back a Drive backup that is not set up on
+  this Mac; a locked one takes its password with `--password-stdin`.
+
 ## [0.3.1] - 2026-12-11
 
 ### Changed

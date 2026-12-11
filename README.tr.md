@@ -140,7 +140,14 @@ offsite drive add /Volumes/DiskAdi        # parola sorar, diskte "offsite" klas�
 offsite drive list | check AD | remove AD
 offsite snapshots [KLASÖR]                # takılı disklerdeki eski sürümler
 offsite restore KLASÖR HEDEF [--from AD] [--at KİMLİK]
+offsite discover                          # Drive'daki ve takılı disklerdeki yedekler, bu Mac'te kurulu olmasalar da
 ```
+
+**Yeni bir Mac'te.** Aynı Google hesabıyla giriş yapıp aynı diskleri
+ekledikten sonra `offsite discover`, henüz hiçbir şey kurulmamışken orada ne
+olduğunu listeler. Drive'daki bir yedeği `offsite folder restore AD HEDEF`
+geri getirir (kilitliyse `--password-stdin` ile). Diskteki bir yedeği
+`offsite restore AD HEDEF --from DİSK` geri getirir.
 
 Offsite diskte yalnızca `offsite` klasörüne dokunur. Diski hiçbir zaman
 biçimlendirmez, silmez, var olan bir yedeği de değiştirmez. Yedek, diskin

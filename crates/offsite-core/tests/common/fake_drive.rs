@@ -25,6 +25,8 @@ pub struct FakeDrive {
     pub uploads: RefCell<u64>,
     /// Every call to upload, also those that fail.
     pub upload_calls: RefCell<u64>,
+    /// When set, Drive cannot be reached (the space check fails).
+    pub unreachable: RefCell<bool>,
 }
 
 impl FakeDrive {
@@ -83,6 +85,11 @@ impl FakeDrive {
         let ids: Vec<String> = self.entries.borrow().iter().map(|e| e.file.id.clone()).collect();
         let id = ids.into_iter().find(|id| !self.trashed_above(id) && self.path_of(id).as_deref() == Some(path))?;
         self.entries.borrow().iter().find(|e| e.file.id == id).unwrap().file.modified
+    }
+
+    /// The id of the first folder called `name` in `parent`.
+    pub fn children_named(&self, parent: &str, name: &str) -> String {
+        self.entries.borrow().iter().find(|e| e.parent == parent && e.file.folder && e.file.name == name && !e.trashed).expect("folder").file.id.clone()
     }
 
     /// A folder made by someone else, e.g. a second "Offsite" in My Drive.
@@ -148,6 +155,9 @@ impl DriveApi for FakeDrive {
     }
 
     fn quota(&self) -> Result<Space> {
+        if *self.unreachable.borrow() {
+            return Err(Error::msg("Google Drive cannot be reached: offline"));
+        }
         Ok(Space { total: Some(15_000_000_000), used: Some(1_000), free: Some(15_000_000_000 - 1_000) })
     }
 }

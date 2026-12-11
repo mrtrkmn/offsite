@@ -449,6 +449,19 @@ impl Engine<'_> {
         outcome
     }
 
+    /// Download a backup that is on Google Drive but not set up here, as on a
+    /// new Mac. A locked one needs its password.
+    pub fn restore_found(&self, name: &str, password: Option<&str>, dest: &Path) -> Result<()> {
+        let remote = &self.config.remote;
+        let (current, env) = match password {
+            Some(password) => (format!("{LOCK_REMOTE}:current"), self.mirror.crypt_env(&join(remote, &["locked", name]), password)?),
+            None => (join(remote, &[name]), Env::new()),
+        };
+        std::fs::create_dir_all(dest)?;
+        let Some(dest) = dest.to_str() else { bail!("{} has a name that cannot be used.", dest.display()) };
+        self.mirror.copy_dir(&current, dest, &env)
+    }
+
     /// Download an item's current Drive copy into `dest`.
     pub fn restore(&self, item: &Item, dest: &Path) -> Result<()> {
         let at = self.places(item, "")?;

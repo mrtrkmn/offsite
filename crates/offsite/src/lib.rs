@@ -143,6 +143,8 @@ enum Command {
     /// Set up external drives as a second destination
     #[command(subcommand)]
     Drive(DriveCommand),
+    /// Backups on Google Drive and on plugged-in drives, also those not set up on this Mac
+    Discover,
     /// List the earlier versions kept on external drives
     Snapshots {
         /// Only this item
@@ -294,7 +296,13 @@ enum FolderCommand {
     Pause { name: String },
     Resume { name: String },
     /// Download an item's copy from Drive
-    Restore { name: String, dest: PathBuf },
+    Restore {
+        name: String,
+        dest: PathBuf,
+        /// For a locked backup that is not set up on this Mac: read its password from standard input
+        #[arg(long)]
+        password_stdin: bool,
+    },
 }
 
 #[derive(Args)]
@@ -385,6 +393,7 @@ impl App<'_, '_> {
             #[cfg(feature = "launchd")]
             Command::Schedule { action } => self.schedule(action),
             Command::Drive(command) => self.drive(command),
+            Command::Discover => self.discover(),
             Command::Snapshots { item, drive } => self.snapshots(item, drive),
             Command::Restore { item, dest, from, at } => self.restore(item, dest, from, at),
         }
@@ -641,13 +650,15 @@ impl App<'_, '_> {
                 let text = format!("'{}' resumed", item.name);
                 self.emit(&item, text);
             }
-            FolderCommand::Restore { name, dest } => {
+            FolderCommand::Restore { name, dest, password_stdin } => {
                 let config = self.config()?;
                 let all = items::load(&home)?;
-                let item = items::find(&all, &name)?;
-                self.engine(&config).restore(item, &dest)?;
-                let text = format!("'{}' downloaded to {}", item.name, dest.display());
-                self.emit(json!({"name": item.name, "dest": dest}), text);
+                match all.iter().find(|i| i.name == name) {
+                    Some(item) => self.engine(&config).restore(item, &dest)?,
+                    None => self.restore_found(&config, &name, &dest, password_stdin)?,
+                }
+                let text = format!("'{name}' downloaded to {}", dest.display());
+                self.emit(json!({"name": name, "dest": dest}), text);
             }
         }
         Ok(0)
@@ -1089,6 +1100,63 @@ impl App<'_, '_> {
 }
 
 impl App<'_, '_> {
+    /// Restore a backup that is on Google Drive but not set up here (a new Mac).
+    fn restore_found(&mut self, config: &Config, name: &str, dest: &std::path::Path, password_stdin: bool) -> Result<()> {
+        let (unlocked, locked) = {
+            let mirror = self.mirror(config);
+            let none = Vec::new();
+            let unlocked = mirror.list_dirs(&config.remote, &none).unwrap_or_default().iter().any(|n| n == name);
+            let locked = !unlocked
+                && mirror
+                    .list_dirs(&offsite_core::mirror::join(&config.remote, &["locked"]), &none)
+                    .unwrap_or_default()
+                    .iter()
+                    .any(|n| n == name);
+            (unlocked, locked)
+        };
+        if !unlocked && !locked {
+            bail!("No backup named \"{name}\" on Google Drive.");
+        }
+        let password = if locked {
+            if !password_stdin {
+                bail!("\"{name}\" is locked. Give its password with --password-stdin.");
+            }
+            let line = self.ctx.console.read_line();
+            Some(line.trim_end_matches(['\r', '\n']).to_string())
+        } else {
+            None
+        };
+        self.engine(config).restore_found(name, password.as_deref(), dest)
+    }
+
+    fn discover(&mut self) -> Result<i32> {
+        let config = config::load_unchecked(&self.config_path, &self.ctx.home)?;
+        let google = if config.remote.contains(':') && self.mirror_present() {
+            offsite_core::discover::on_google_drive(self.mirror(&config).as_ref(), &config.remote)?
+        } else {
+            None
+        };
+        let drives = offsite_core::discover::on_drives(&self.engine(&config).snapshots(None, None)?);
+        let mut text = Vec::new();
+        match &google {
+            None => text.push("Google Drive: not reachable or not signed in".to_string()),
+            Some(found) if found.is_empty() => text.push("Google Drive: no backups".to_string()),
+            Some(found) => {
+                for f in found {
+                    let what = if f.locked { "locked".to_string() } else { format!("{} earlier versions", f.versions.len()) };
+                    text.push(format!("Google Drive: {} ({what})", f.name));
+                }
+            }
+        }
+        for drive in &drives {
+            for series in &drive.items {
+                text.push(format!("{}: {} ({} versions, latest {})", drive.drive, series.name, series.snapshots, series.latest));
+            }
+        }
+        self.emit(json!({"google_drive": google, "drives": drives}), text.join("\n"));
+        Ok(0)
+    }
+
     fn schedule_installed(&self) -> bool {
         #[cfg(feature = "launchd")]
         return schedule::installed(&self.ctx.agents_dir);
