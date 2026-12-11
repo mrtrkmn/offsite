@@ -26,7 +26,8 @@
 <li>In Offsite's settings, turn off <strong>Sync every hour, and when a drive is plugged in</strong> (or run <code>offsite schedule remove</code> in Terminal).</li>
 <li>Quit Offsite and move it to the Trash.</li>
 </ol>
-<p>The App Store version keeps its backups in its own Google Drive folder, <strong>Offsite</strong>, and on drives in a folder named <strong>offsite-appstore</strong>. Google lets it see only the files it created itself, so backups made by the direct download stay where they are and can still be restored with it.</p>
+<p>The App Store version keeps its backups in its own Google Drive folder, <strong>Offsite</strong>, and on drives in a folder named <strong>offsite-appstore</strong>. Google lets it see only the files it created itself, so it cannot use the direct download's backups: its first backup uploads everything again, and needs that much free space on Google Drive a second time.</p>
+<p>Backups made by the direct download stay where they are. Restore them with rclone, or with the direct download on a Mac where the App Store version is not installed, and delete them from Google Drive once you no longer need them.</p>
 
 <h2>A forgotten password</h2>
 <p>Locked folders and drive backups are encrypted with your password. Nobody can open them without it, the author included.</p>

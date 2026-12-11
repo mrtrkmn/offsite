@@ -61,6 +61,16 @@
         }
       }
     },
+    "%@ is backed up from %@ now." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ artık %2$@ konumundan yedekleniyor."
+          }
+        }
+      }
+    },
     "%@ is set up. It is backed up to whenever it is plugged in." : {
       "localizations" : {
         "tr" : {
@@ -161,6 +171,16 @@
         }
       }
     },
+    "%lld earlier versions" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld eski sürüm"
+          }
+        }
+      }
+    },
     "%lld more… Show in Finder" : {
       "localizations" : {
         "tr" : {
@@ -181,6 +201,26 @@
         }
       }
     },
+    "%lld versions, latest %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sürüm, en sonuncusu %@"
+          }
+        }
+      }
+    },
+    "1 earlier version" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 eski sürüm"
+          }
+        }
+      }
+    },
     "1 file had a problem and is tried again" : {
       "localizations" : {
         "tr" : {
@@ -197,6 +237,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 sorun var"
+          }
+        }
+      }
+    },
+    "1 version, latest %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 sürüm, en sonuncusu %@"
           }
         }
       }
@@ -441,6 +491,26 @@
         }
       }
     },
+    "Choose" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seç"
+          }
+        }
+      }
+    },
+    "Choose Folder Again…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klasörü Yeniden Seç…"
+          }
+        }
+      }
+    },
     "Choose Folder…" : {
       "localizations" : {
         "tr" : {
@@ -471,6 +541,16 @@
         }
       }
     },
+    "Choose the external drive. A folder named “offsite-appstore” is created on it. Nothing else on the drive is touched." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Harici diski seç. Diskte “offsite-appstore” adlı bir klasör açılır. Diskteki başka hiçbir şeye dokunulmaz."
+          }
+        }
+      }
+    },
     "Choose the external drive. A folder named “offsite” is created on it. Nothing else on the drive is touched." : {
       "localizations" : {
         "tr" : {
@@ -487,6 +567,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yedek hedefini seç"
+          }
+        }
+      }
+    },
+    "Choose where “%@” is now." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” öğesinin şimdiki yerini seç."
           }
         }
       }
@@ -661,6 +751,16 @@
         }
       }
     },
+    "Enter the password its backups are protected with." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yedeklerini koruyan parolayı gir."
+          }
+        }
+      }
+    },
     "Estimating…" : {
       "localizations" : {
         "tr" : {
@@ -697,6 +797,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Harici diskler"
+          }
+        }
+      }
+    },
+    "Find Backups" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yedekleri Bul"
+          }
+        }
+      }
+    },
+    "Find Backups…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yedekleri Bul…"
+          }
+        }
+      }
+    },
+    "Find Existing Backups…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Var Olan Yedekleri Bul…"
           }
         }
       }
@@ -751,12 +881,32 @@
         }
       }
     },
+    "Google Drive cannot be reached or you are not signed in." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive'a ulaşılamıyor ya da giriş yapılmadı."
+          }
+        }
+      }
+    },
     "Google Drive cannot be reached right now. It will catch up later." : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Google Drive'a şu an ulaşılamıyor. Bağlantı gelince eksikler tamamlanır."
+          }
+        }
+      }
+    },
+    "Google Drive could not be checked. If this folder was protected with a password before, keep it protected." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive denetlenemedi. Bu klasör daha önce parolayla korunuyorsa korumaya devam et."
           }
         }
       }
@@ -781,6 +931,56 @@
         }
       }
     },
+    "Google answered a different sign-in. Try again." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google başka bir girişe yanıt verdi. Yeniden dene."
+          }
+        }
+      }
+    },
+    "Google did not give lasting access. Try again." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google kalıcı erişim izni vermedi. Yeniden dene."
+          }
+        }
+      }
+    },
+    "Google sign-in failed: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google girişi yapılmadı: %@"
+          }
+        }
+      }
+    },
+    "Google sign-in is not set up in this build." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google ile giriş bu sürümde henüz ayarlanmadı."
+          }
+        }
+      }
+    },
+    "If it was protected with a password before, use the same one. The files are encrypted with it before they are uploaded." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daha önce bir parolayla korunuyorsa aynısını kullan. Dosyalar yüklenmeden önce bu parolayla şifrelenir."
+          }
+        }
+      }
+    },
     "Ignore Rules…" : {
       "localizations" : {
         "tr" : {
@@ -797,6 +997,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Öğe %lld / %lld"
+          }
+        }
+      }
+    },
+    "Keep Backing Up" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yedeklemeye Devam Et"
+          }
+        }
+      }
+    },
+    "Keep backing up “%@” from this folder?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” bu klasörden yedeklenmeye devam etsin mi?"
           }
         }
       }
@@ -831,12 +1051,42 @@
         }
       }
     },
+    "Looking for backups…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yedekler aranıyor…"
+          }
+        }
+      }
+    },
     "Looking for changes in %@…" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ içindeki değişiklikler aranıyor…"
+          }
+        }
+      }
+    },
+    "Moved or renamed. Choose again." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeri ya da adı değişti. Yeniden seç."
+          }
+        }
+      }
+    },
+    "No backups on Google Drive." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive'da yedek yok."
           }
         }
       }
@@ -857,6 +1107,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Klasör seçilmedi"
+          }
+        }
+      }
+    },
+    "Not Now" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şimdi Değil"
           }
         }
       }
@@ -1017,6 +1277,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Offsite'ı girişte aç"
+          }
+        }
+      }
+    },
+    "Open Offsite when you log in, so backups run every hour?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yedekler saatte bir alınsın diye Offsite girişte açılsın mı?"
+          }
+        }
+      }
+    },
+    "Open at Login" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Girişte Aç"
           }
         }
       }
@@ -1281,6 +1561,26 @@
         }
       }
     },
+    "Sign in again" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden giriş yap"
+          }
+        }
+      }
+    },
+    "Sign-in opens in a Google window. Offsite can only see the files it creates itself." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google penceresinde giriş yapılır. Offsite yalnızca kendi oluşturduğu dosyaları görebilir."
+          }
+        }
+      }
+    },
     "Sign-in opens in your browser. Offsite can only see the files it creates itself." : {
       "localizations" : {
         "tr" : {
@@ -1317,6 +1617,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Giriş yapıldı. Dosyalar Drive'daki “%@” klasörüne gider."
+          }
+        }
+      }
+    },
+    "Signing in to Google…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google'a giriş yapılıyor…"
           }
         }
       }
@@ -1581,6 +1891,16 @@
         }
       }
     },
+    "Updating where %@ is…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ öğesinin yeri güncelleniyor…"
+          }
+        }
+      }
+    },
     "Use This Drive" : {
       "localizations" : {
         "tr" : {
@@ -1717,16 +2037,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "bir dakikadan az"
-          }
-        }
-      }
-    },
-    "macOS" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS"
           }
         }
       }

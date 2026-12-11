@@ -271,6 +271,65 @@ fn prepare_saves_nothing_and_register_checks_again() {
 }
 
 #[test]
+fn moving_an_item_keeps_its_settings_and_history() {
+    let t = Tmp::new();
+    let root = tree(&t.path.join("Docs"), &[("a.txt", "1")]);
+    items::add(&t.home, &root, None, false).unwrap();
+    items::set_paused(&t.home, "Docs", true).unwrap();
+    fs::create_dir_all(t.home.manifest_path("Docs").parent().unwrap()).unwrap();
+    fs::write(t.home.manifest_path("Docs"), "{}").unwrap();
+    let moved = t.path.join("Moved");
+    fs::rename(&root, &moved).unwrap();
+    let item = items::relocate(&t.home, "Docs", &moved).unwrap();
+    assert_eq!(item.path, moved.canonicalize().unwrap().to_str().unwrap());
+    assert!(item.paused, "settings stay");
+    assert!(t.home.manifest_path("Docs").exists(), "what was uploaded is still known");
+    assert_eq!(items::load(&t.home).unwrap(), vec![item]);
+}
+
+#[test]
+fn moving_an_item_onto_another_or_nowhere_changes_nothing() {
+    let t = Tmp::new();
+    let docs = tree(&t.path.join("Docs"), &[("a.txt", "1")]);
+    let pics = tree(&t.path.join("Pics"), &[("b.txt", "2")]);
+    items::add(&t.home, &docs, None, false).unwrap();
+    items::add(&t.home, &pics, None, false).unwrap();
+    let before = items::load(&t.home).unwrap();
+    assert!(items::relocate(&t.home, "Docs", &pics).is_err(), "another item's folder");
+    assert!(items::relocate(&t.home, "Docs", &t.path.join("missing")).is_err(), "no such folder");
+    assert!(items::relocate(&t.home, "Nope", &docs).is_err(), "no such item");
+    assert_eq!(items::load(&t.home).unwrap(), before);
+}
+
+#[test]
+fn a_run_records_its_results_without_undoing_changes_made_meanwhile() {
+    let t = Tmp::new();
+    let docs = tree(&t.path.join("Docs"), &[("a.txt", "1")]);
+    let pics = tree(&t.path.join("Pics"), &[("b.txt", "2")]);
+    items::add(&t.home, &docs, None, false).unwrap();
+    items::add(&t.home, &pics, None, false).unwrap();
+    // The run read the list, then worked on Docs for a while.
+    let mut done = items::load(&t.home).unwrap()[0].clone();
+    done.last_sync = "2026-12-11T10:00:00+00:00".into();
+    done.files = 7;
+    done.hold_until.clear();
+    // Meanwhile the app paused Docs, removed Pics and added Notes.
+    items::set_paused(&t.home, "Docs", true).unwrap();
+    let pics_was = items::remove(&t.home, "Pics").unwrap();
+    let notes = tree(&t.path.join("Notes"), &[("c.txt", "3")]);
+    items::add(&t.home, &notes, None, false).unwrap();
+
+    items::record(&t.home, &done).unwrap();
+    items::record(&t.home, &pics_was).unwrap();
+    let now = items::load(&t.home).unwrap();
+    let names: Vec<&str> = now.iter().map(|i| i.name.as_str()).collect();
+    assert_eq!(names, ["Docs", "Notes"], "an item removed meanwhile does not come back");
+    assert!(now[0].paused, "the pause made meanwhile stays");
+    assert_eq!(now[0].files, 7);
+    assert_eq!(now[0].last_sync, "2026-12-11T10:00:00+00:00");
+}
+
+#[test]
 fn a_held_item_waits_until_its_time() {
     let t = Tmp::new();
     let root = tree(&t.path.join("Docs"), &[("a.txt", "1")]);

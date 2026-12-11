@@ -8,6 +8,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use offsite_core::config::{self, Config};
+use offsite_core::secrets::Secrets;
 use support::common::{tree, FakeRunner, MemorySecrets, Tmp};
 use support::Done;
 
@@ -202,6 +203,30 @@ fn a_locked_restored_folder_continues_too() {
     assert_eq!(added.json()["adopted"], 2);
     let listing = &w.run.commands(&["rclone", "lsjson"])[0];
     assert!(listing.env.iter().any(|(k, v)| k == "RCLONE_CONFIG_OFFSITELOCK_REMOTE" && v == "g:macOS/locked/Private"), "{:?}", listing.env);
+}
+
+#[test]
+fn a_wrong_password_for_a_locked_backup_already_on_drive_is_refused() {
+    let w = World::new();
+    let private = restored(&w);
+    w.run.on(&["rclone", "lsf", "g:macOS/locked", "--dirs-only"], 0, "Private/\n");
+    // A wrong key decrypts no folder names.
+    w.run.on(&["rclone", "lsf", "offsitelock:", "--dirs-only"], 0, "");
+    let added = w.go(&["folder", "add", private.to_str().unwrap(), "--name", "Private", "--lock", "--password-stdin", "--json"], &["typo\n"]);
+    assert_ne!(added.code, 0);
+    assert!(added.err.contains("password does not open"), "{}", added.err);
+    assert!(offsite_core::items::load(&w.t.home).unwrap().is_empty(), "nothing is registered");
+    assert!(w.secrets.get("folder:Private").is_err(), "the typo is not stored");
+}
+
+#[test]
+fn the_right_password_for_a_locked_backup_already_on_drive_is_taken() {
+    let w = World::new();
+    let private = restored(&w);
+    w.run.on(&["rclone", "lsf", "g:macOS/locked", "--dirs-only"], 0, "Private/\n");
+    w.run.on(&["rclone", "lsf", "offsitelock:", "--dirs-only"], 0, "current/\n");
+    let added = w.go(&["folder", "add", private.to_str().unwrap(), "--name", "Private", "--lock", "--password-stdin", "--json"], &["pw\n"]);
+    assert_eq!(added.code, 0, "{}", added.err);
 }
 
 #[test]

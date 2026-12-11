@@ -1,0 +1,22 @@
+Offsite, seçtiğin klasörleri kendi Google Drive'ına ve harici disklerine yedekler, eski sürümlerini de saklar. Menü çubuğunda durur ve kendi kendine çalışır: açıkken saatte bir, yedek diski takıldığında da hemen.
+
+YEDEKLER YALNIZCA SENİN YERLERİNDE
+Dosyalar yalnızca senin kurduğun yerlere gider: Google Drive'ındaki "Offsite" klasörüne ve eklediğin harici disklere. Offsite'ın sunucusu da hesap sistemi de yok, hiçbir veri toplamaz. Drive'ında yalnızca kendi oluşturduğu dosyaları görebilir.
+
+KİLİTLİ KLASÖRLER
+Bir klasörü parolayla koruduğunda dosyalar yüklenmeden önce Mac'inde şifrelenir. Google Drive'daki kopyayı parolayı bilmeyen kimse okuyamaz. Harici disklerdeki yedekler her zaman şifrelidir.
+
+ESKİ SÜRÜMLER
+Bir dosya değiştiğinde ya da silindiğinde önceki kopyası saklanır. Klasörü Google Drive'dan geri yükleyebilir, harici diskten de önceki bir günkü hâlini alabilirsin.
+
+YENİ BİR MAC'E GEÇERKEN
+Yeni Mac'inde "Var Olan Yedekleri Bul", Google Drive'ında ve disklerinde ne olduğunu listeler, seçtiğini geri getirir. Offsite o klasörü yeniden yüklemeden yedeklemeye devam eder.
+
+KISACA
+• Neyin ne zaman yedeklendiğini menü çubuğundan gör
+• Bir klasörü eklemeden önce neyin yedekleneceğine bak, önbellek ve derleme klasörlerini yok say
+• İstediğin klasörü duraklat, sonra sürdür
+• Bir yedek başarısız olursa ya da bir haftadır hiçbir şey yedeklenmediyse uyarı al
+• Türkçe ve İngilizce
+
+Offsite ücretsiz ve açık kaynaklı (GPL-3.0-or-later): https://github.com/mrtrkmn/offsite

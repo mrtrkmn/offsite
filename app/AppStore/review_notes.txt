@@ -1,0 +1,20 @@
+Offsite is a menu bar app: after launch its cloud icon appears in the menu bar. There is no Dock icon. Click the icon to open the panel.
+
+No demo account is needed: Offsite has no account system of its own. To try the Google Drive part, sign in with any Google account.
+
+How to try it
+1. In the panel choose Settings…, and under Google Drive choose "Sign In with Google…". Sign in with any Google account.
+2. Back in the panel choose "Add Folder or File…", pick a small folder (for example one in Documents) and confirm.
+3. Choose "Sync Now". The folder appears in Google Drive, inside a folder named "Offsite" (drive.google.com).
+4. Optional: add an external drive or a disk image under Settings > Drives. It is backed up whenever it is plugged in.
+5. "Find Backups…" in Settings lists what is on Google Drive and on plugged-in drives, and restores it into an empty folder.
+
+Google sign-in
+Offsite asks Google only for the drive.file permission: it can see only the files it created itself. Signing in to Google connects the person's own Drive storage. Offsite has no account system of its own, so Sign in with Apple (guideline 4.8) does not apply. The sign-in token is kept in the keychain and sent only to Google.
+
+Other notes
+- Backups run every hour while the app is open. After the first folder is added, the app asks once whether to open at login. It never adds itself as a login item without asking.
+- The backup engine is a helper executable inside the app (Contents/Helpers/offsite) that inherits the app's sandbox.
+- The app follows the Mac's language: Turkish or English.
+- Offsite also exists as a separate direct download that can back up an iPhone. That feature is not part of this version and is not shown in it.
+- Source code: https://github.com/mrtrkmn/offsite

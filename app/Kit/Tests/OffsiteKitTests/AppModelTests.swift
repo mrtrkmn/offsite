@@ -11,8 +11,15 @@ final class AppModelTests: XCTestCase {
     var hasRclone = false
 
     override func setUp() async throws {
+        (root, model, hasRclone) = try Self.rig()
+    }
+
+    /// A model on the real engine, in a fresh folder, with Google Drive played
+    /// by a local rclone alias ("fake:macOS") when rclone is installed.
+    static func rig() throws -> (root: URL, model: AppModel, hasRclone: Bool) {
+        var hasRclone = false
         let engine = try XCTUnwrap(Self.engineBinary(), "build the engine first: cargo build")
-        root = FileManager.default.temporaryDirectory.appendingPathComponent("gikit-\(UUID().uuidString)").resolvingSymlinksInPath()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("gikit-\(UUID().uuidString)").resolvingSymlinksInPath()
         try FileManager.default.createDirectory(at: root.appendingPathComponent("drive"), withIntermediateDirectories: true)
         var env = [
             "OFFSITE_HOME": root.appendingPathComponent("home").path,
@@ -34,7 +41,8 @@ final class AppModelTests: XCTestCase {
             try "remote = \"fake:macOS\"\nphone_engine = \"pymobiledevice3\"\n".write(
                 to: root.appendingPathComponent("config.toml"), atomically: true, encoding: .utf8)
         }
-        model = AppModel(engine: Engine(binary: engine, configPath: root.appendingPathComponent("config.toml").path, environment: env))
+        let model = AppModel(engine: Engine(binary: engine, configPath: root.appendingPathComponent("config.toml").path, environment: env))
+        return (root, model, hasRclone)
     }
 
     override func tearDown() async throws {
@@ -112,6 +120,23 @@ final class AppModelTests: XCTestCase {
         await model.remove(item)
         XCTAssertEqual(model.status?.items.count, 0)
         XCTAssertEqual(read(root.appendingPathComponent("drive/macOS/Docs/a.txt")), "changed", "the copy on Drive stays")
+    }
+
+    func testChoosingAMovedFolderAgainKeepsItsSettings() async throws {
+        try XCTSkipUnless(hasRclone, "rclone is not installed")
+        let docs = try folder("Docs", ["a.txt": "one"])
+        await model.addFolder(docs, password: nil)
+        await model.syncNow()
+        await model.setPaused(try XCTUnwrap(model.status?.items.first), true)
+        let moved = root.appendingPathComponent("src/Belgeler")
+        try FileManager.default.moveItem(at: docs, to: moved)
+        await model.relink(try XCTUnwrap(model.status?.items.first), to: moved)
+        XCTAssertEqual(model.notice?.isError, false, model.notice?.text ?? "")
+        let item = try XCTUnwrap(model.status?.items.first)
+        XCTAssertEqual(item.name, "Docs")
+        XCTAssertEqual(URL(fileURLWithPath: item.path).resolvingSymlinksInPath().path, moved.resolvingSymlinksInPath().path)
+        XCTAssertTrue(item.paused, "a paused item stays paused")
+        XCTAssertFalse(item.lastSync.isEmpty, "its history carries on")
     }
 
     func testLockedFolderIsUnreadableOnDriveAndRestoresFromGoogle() async throws {

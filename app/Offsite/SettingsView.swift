@@ -10,7 +10,9 @@ struct SettingsView: View {
         TabView(selection: $tab) {
             GeneralSettings().tabItem { Label("General", systemImage: "gearshape") }.tag(0)
             DriveSettings().tabItem { Label("Drives", systemImage: "externaldrive") }.tag(1)
+            #if !APPSTORE
             PhoneSettings().tabItem { Label("iPhone", systemImage: "iphone") }.tag(2)
+            #endif
         }
         .frame(width: 460)
         .task { await model.refresh() }
@@ -39,7 +41,24 @@ private struct ActivityLine: View {
 }
 
 private struct GeneralSettings: View {
+    /// No usable sign-in yet, or Google stopped accepting it.
+    private var needsSignIn: Bool {
+        model.status?.remote.isEmpty != false || model.status?.signInNeeded == true
+    }
+
+    private var signInNote: String {
+        #if APPSTORE
+        if !GoogleSignInFlow.shared.isAvailable {
+            return String(localized: "Google sign-in is not set up in this build.")
+        }
+        return String(localized: "Sign-in opens in a Google window. Offsite can only see the files it creates itself.")
+        #else
+        String(localized: "Sign-in opens in your browser. Offsite can only see the files it creates itself.")
+        #endif
+    }
+
     @EnvironmentObject private var model: AppModel
+    @Environment(\.openWindow) private var openWindow
     @State private var folder = ""
     @State private var openAtLogin = SMAppService.mainApp.status == .enabled
     @AppStorage("notifyProblems") private var notifyProblems = true
@@ -48,22 +67,35 @@ private struct GeneralSettings: View {
         Form {
             Section("Google Drive") {
                 LabeledContent("Account") {
-                    Text(model.status?.signedIn == true ? String(localized: "Signed in") : model.status?.remote.isEmpty == false ? String(localized: "Signed in, not reachable right now") : String(localized: "Not signed in"))
+                    Text(model.status?.signInNeeded == true ? String(localized: "Sign in again") : model.status?.signedIn == true ? String(localized: "Signed in") : model.status?.remote.isEmpty == false ? String(localized: "Signed in, not reachable right now") : String(localized: "Not signed in"))
                         .foregroundStyle(.secondary)
                 }
-                TextField("Drive folder", text: $folder, prompt: Text("macOS"))
+                TextField("Drive folder", text: $folder, prompt: Text(verbatim: Build.driveFolder))
                     .help("Everything is kept inside this folder on your Google Drive.")
-                Button(model.status?.remote.isEmpty == false ? String(localized: "Use This Folder") : String(localized: "Sign In with Google…")) {
-                    Task { await model.signIn(folder: folder.isEmpty ? "macOS" : folder) }
+                Button(needsSignIn ? String(localized: "Sign In with Google…") : String(localized: "Use This Folder")) {
+                    let chosen = folder.isEmpty ? Build.driveFolder : folder
+                    #if APPSTORE
+                    if needsSignIn {
+                        GoogleSignInFlow.shared.start(model, folder: chosen)
+                        return
+                    }
+                    #endif
+                    Task { await model.signIn(folder: chosen) }
                 }
-                .disabled(model.activity != nil)
-                Text("Sign-in opens in your browser. Offsite can only see the files it creates itself.")
+                .disabled(model.activity != nil || (Build.appStore && needsSignIn && !GoogleSignInFlow.shared.isAvailable))
+                Text(signInNote)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            Section {
+                Button("Find Backups…") {
+                    openWindow(id: "find")
+                    bringForward()
+                }
+            }
             Section("Automatic") {
                 Toggle("Sync every hour, and when a drive is plugged in", isOn: Binding(
-                    get: { model.status?.schedule.installed ?? false },
+                    get: { model.isAutomatic },
                     set: { on in Task { await model.setAutomatic(on) } }))
                 Toggle("Open Offsite at login", isOn: $openAtLogin)
                     .onChange(of: openAtLogin) { _, on in

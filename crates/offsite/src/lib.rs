@@ -295,6 +295,9 @@ enum FolderCommand {
     Remove { name: String },
     Pause { name: String },
     Resume { name: String },
+    /// Back an item up from the place its folder was moved to; its history,
+    /// settings and password stay
+    Move { name: String, path: PathBuf },
     /// Download an item's copy from Drive
     Restore {
         name: String,
@@ -573,6 +576,9 @@ impl App<'_, '_> {
                     return Ok(0);
                 }
                 let password = if lock { Some(self.new_password(password_stdin, "the files in this item")?) } else { None };
+                if let Some(password) = &password {
+                    self.check_existing_lock(&item.name, password)?;
+                }
                 // Look first, register after: an interrupted look leaves nothing behind.
                 let planned = items::plan(&home, &item)?;
                 let (preview, local) = (planned.plan, planned.files);
@@ -642,6 +648,11 @@ impl App<'_, '_> {
                 let item = items::remove(&home, &name)?;
                 let text = format!("stopped syncing '{}'. Its copy on Drive was left in place.", item.name);
                 self.emit(&item, text);
+            }
+            FolderCommand::Move { name, path } => {
+                let item = items::relocate(&home, &name, &path)?;
+                let text = format!("'{}' is backed up from {} now", item.name, item.path);
+                self.emit(json!({"item": item}), text);
             }
             FolderCommand::Pause { name } => {
                 let item = items::set_paused(&home, &name, true)?;
@@ -1136,6 +1147,31 @@ impl App<'_, '_> {
             None
         };
         self.engine(config).restore_found(name, password.as_deref(), dest)
+    }
+
+    /// A locked backup of this name already on Google Drive must open with the
+    /// password given: otherwise new uploads would go next to it encrypted with
+    /// another key, and neither password would restore all of it. Nothing to
+    /// check when Drive cannot be reached or holds no such backup.
+    fn check_existing_lock(&self, name: &str, password: &str) -> Result<()> {
+        let Ok(config) = self.config() else { return Ok(()) };
+        if !config.remote.contains(':') || !self.mirror_present() {
+            return Ok(());
+        }
+        let mirror = self.mirror(&config);
+        let none = Vec::new();
+        let Some(locked) = mirror.list_dirs(&offsite_core::mirror::join(&config.remote, &["locked"]), &none) else {
+            return Ok(());
+        };
+        if !locked.iter().any(|n| n == name) {
+            return Ok(());
+        }
+        let env = mirror.crypt_env(&offsite_core::mirror::join(&config.remote, &["locked", name]), password)?;
+        let root = format!("{}:", offsite_core::mirror::LOCK_REMOTE);
+        if !mirror.list_dirs(&root, &env).unwrap_or_default().iter().any(|d| d == "current") {
+            bail!("The password does not open the backup of \"{name}\" that is already on Google Drive.");
+        }
+        Ok(())
     }
 
     /// When Google Drive already holds a backup under this item's name (a

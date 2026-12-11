@@ -1,0 +1,1 @@
+yedek,yedekleme,klasör,sürüm,geri yükleme,şifreleme,harici disk,bulut,arşiv,dosya

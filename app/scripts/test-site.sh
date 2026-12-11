@@ -2,7 +2,8 @@
 # Checks the pages in site/ (published at https://offsite.mrturkmen.com):
 # every page parses, every link inside the site leads to a file, every link
 # outside it is https, the three pages Google and the App Store point to
-# exist, and the privacy page says what the apps do with data.
+# exist, the privacy page says what the apps do with data, and the support
+# page says what moving to the App Store version means for old backups.
 #
 #   app/scripts/test-site.sh
 set -eu
@@ -78,6 +79,14 @@ if os.path.isfile(privacy):
     for words in ("drive.file", "keychain", "does not collect"):
         if words not in text:
             problems.append(f"site/privacy/index.html does not say “{words}”")
+
+support = os.path.join(site, "support", "index.html")
+if os.path.isfile(support):
+    text = open(support, encoding="utf-8").read()
+    # Moving to the App Store version: it cannot see the old backups (drive.file).
+    for words in ("uploads everything again", "with rclone"):
+        if words not in text:
+            problems.append(f"site/support/index.html does not say “{words}”")
 
 for line in problems:
     print("FAIL", line)

@@ -169,6 +169,26 @@ at `Contents/Helpers/offsite`. To sign it with your own identity, set your
 team in Xcode; without a stable signature macOS asks for keychain access again
 after every rebuild, which scheduled runs cannot answer.
 
+**Mac App Store**
+
+A Mac App Store version is on its way. It backs up folders to Google Drive and
+external drives, keeps earlier versions and locked folders, and finds and
+restores backups on a new Mac. It has no iPhone backup and no command-line
+tool. It backs up every hour while it is open, and asks once whether to open at
+login. It signs in to Google with its own client and keeps its backups in a
+separate Drive folder, "Offsite", and on drives in a folder named
+`offsite-appstore`.
+
+The two versions cannot run on the same Mac. To move to the App Store version,
+first turn off **Sync every hour, and when a drive is plugged in** in Offsite's
+settings (or run `offsite schedule remove`), then quit Offsite and move it to
+the Trash. The App Store version cannot see this version's backups (Google
+shows it only the files it made), so its first backup uploads everything again
+and needs that much free Drive space a second time. Backups made by this
+version stay where they are: restore them with rclone, or with this version on
+a Mac where the App Store version is not installed. More on the
+[support page](https://offsite.mrturkmen.com/support/).
+
 ## Quick start
 
 ```bash

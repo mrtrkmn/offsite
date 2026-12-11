@@ -1,5 +1,6 @@
 import AppKit
 import OffsiteKit
+import ServiceManagement
 
 /// The small system dialogs the app needs: choosing files and typing passwords.
 @MainActor
@@ -95,7 +96,64 @@ enum Prompts {
                 if password == nil { return }
             }
             await model.addFolder(url, password: password)
+            #if APPSTORE
+            if model.status?.items.contains(where: { $0.path == url.path }) == true {
+                askToOpenAtLogin()
+            }
+            #endif
         }
+    }
+
+    #if APPSTORE
+    /// Backups run only while the app is open, so ask once, after the first
+    /// folder is added, whether it should open at login.
+    static func askToOpenAtLogin() {
+        guard !UserDefaults.standard.bool(forKey: "askedOpenAtLogin") else { return }
+        UserDefaults.standard.set(true, forKey: "askedOpenAtLogin")
+        guard SMAppService.mainApp.status != .enabled else { return }
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Open Offsite when you log in, so backups run every hour?")
+        alert.addButton(withTitle: String(localized: "Open at Login"))
+        alert.addButton(withTitle: String(localized: "Not Now"))
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        try? SMAppService.mainApp.register()
+    }
+    #endif
+
+    /// Point an item at its folder's new place (App Store build: the sandbox
+    /// only reaches what the person chose).
+    static func chooseAgain(_ item: Item, _ model: AppModel) {
+        guard let url = chooseFolder(
+            prompt: String(localized: "Choose"),
+            message: String(localized: "Choose where “\(item.name)” is now."),
+            startAt: (item.path as NSString).deletingLastPathComponent, files: true) else { return }
+        Task { await model.relink(item, to: url) }
+    }
+
+    /// After a backup found elsewhere was restored: back up the folder it went
+    /// into under the same name? nil for "Not Now". `lock`: nil when Google
+    /// Drive said whether it was locked; otherwise the password choice is
+    /// offered, ticked when `lock` is true (Google Drive could not be asked).
+    /// The answer then says whether it was ticked.
+    static func keepBackingUp(_ name: String, lock: Bool?) -> Bool? {
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Keep backing up “\(name)” from this folder?")
+        var box: NSButton?
+        if let lock {
+            if lock {
+                alert.informativeText = String(localized: "Google Drive could not be checked. If this folder was protected with a password before, keep it protected.")
+            }
+            let check = NSButton(checkboxWithTitle: String(localized: "Protect with a password (encrypted before upload)"), target: nil, action: nil)
+            check.state = lock ? .on : .off
+            alert.accessoryView = check
+            box = check
+        }
+        alert.addButton(withTitle: String(localized: "Keep Backing Up"))
+        alert.addButton(withTitle: String(localized: "Not Now"))
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return nil }
+        return box?.state == .on
     }
 
     static func confirmRemove(_ item: Item, _ model: AppModel) {
@@ -119,12 +177,18 @@ enum Prompts {
         }
     }
 
+    #if APPSTORE
+    private static let driveMessage = String(localized: "Choose the external drive. A folder named “offsite-appstore” is created on it. Nothing else on the drive is touched.")
+    #else
+    private static let driveMessage = String(localized: "Choose the external drive. A folder named “offsite” is created on it. Nothing else on the drive is touched.")
+    #endif
+
     static func addDrive(_ model: AppModel) {
         guard let url = chooseFolder(
             prompt: String(localized: "Use This Drive"),
-            message: String(localized: "Choose the external drive. A folder named “offsite” is created on it. Nothing else on the drive is touched."),
+            message: driveMessage,
             startAt: "/Volumes") else { return }
-        let existing = FileManager.default.fileExists(atPath: url.appendingPathComponent("offsite/config").path)
+        let existing = FileManager.default.fileExists(atPath: url.appendingPathComponent("\(Build.storeFolder)/config").path)
         let password = existing
             ? existingPassword(title: String(localized: "Password for the backups on “\(url.lastPathComponent)”"), message: String(localized: "This drive already holds Offsite backups. Enter their password to keep using them."))
             : newPassword(title: String(localized: "Password for “\(url.lastPathComponent)”"), message: String(localized: "Everything stored on the drive is encrypted with this password. It is kept in your keychain. If it is lost, the backups on this drive cannot be opened by anyone."))

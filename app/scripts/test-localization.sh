@@ -13,13 +13,16 @@ REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
 
-xcodebuild -project "$REPO/app/Offsite.xcodeproj" -scheme Offsite -configuration Debug \
-    -derivedDataPath "$REPO/app/build" build -quiet 2>/dev/null
+# Both targets: some texts exist only in the App Store build.
+for scheme in Offsite "Offsite (App Store)"; do
+    xcodebuild -project "$REPO/app/Offsite.xcodeproj" -scheme "$scheme" -configuration Debug \
+        -derivedDataPath "$REPO/app/build" build -quiet 2>/dev/null
+done
 (cd "$REPO/app/Kit" && swift build --scratch-path "$OUT/kit-build" \
     -Xswiftc -emit-localized-strings -Xswiftc -emit-localized-strings-path -Xswiftc "$OUT/kit" >/dev/null 2>&1)
 
 python3 -I - "$REPO/app/Offsite/Localizable.xcstrings" "$OUT/kit" \
-    "$REPO/app/build/Build/Intermediates.noindex/Offsite.build/Debug/Offsite.build" <<'PY'
+    "$REPO/app/build/Build/Intermediates.noindex/Offsite.build/Debug" <<'PY'
 import json, os, re, sys
 
 catalog_path, *dirs = sys.argv[1:]

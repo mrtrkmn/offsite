@@ -95,9 +95,13 @@ public struct Status: Codable, Equatable, Sendable {
     public var phone: Phone
     /// The sync running now; nil when idle (or from an engine without it).
     public var progress: LiveProgress?
+    private var signInNeededField: Bool?
+    /// Google no longer accepts the sign-in (App Store build): sign in again.
+    /// False from an engine that does not say.
+    public var signInNeeded: Bool { signInNeededField ?? false }
     enum CodingKeys: String, CodingKey {
         case remote, drive, items, drives, schedule, phone, progress
-        case signedIn = "signed_in"
+        case signedIn = "signed_in", signInNeededField = "sign_in_needed"
     }
 
     /// The Drive folder everything goes into, e.g. "macOS".
@@ -120,6 +124,9 @@ public struct Preview: Codable, Equatable, Sendable {
 public struct Added: Codable, Sendable {
     public var item: Item
     public var preview: Preview
+    /// Files already on Google Drive under this name, counted as backed up
+    /// (a folder restored from an earlier backup); nil from older engines.
+    public var adopted: Int?
 }
 
 public struct DriveResult: Codable, Equatable, Sendable {
@@ -171,4 +178,56 @@ public struct Entry: Codable, Equatable, Identifiable, Sendable {
 
 struct Listing: Codable {
     var entries: [Entry]
+}
+
+/// Backups found on Google Drive and the plugged-in drives, whether or not
+/// they are set up on this Mac (`offsite discover`).
+public struct Discovered: Codable, Equatable, Sendable {
+    /// nil when Google Drive cannot be reached or nobody is signed in.
+    public var googleDrive: [FoundItem]?
+    public var drives: [FoundOnDrive]
+    enum CodingKeys: String, CodingKey {
+        case drives
+        case googleDrive = "google_drive"
+    }
+}
+
+/// An item on Google Drive; `versions` are the times of its earlier copies
+/// (not listed for a locked item).
+public struct FoundItem: Codable, Equatable, Sendable, Identifiable {
+    public var name: String
+    public var locked: Bool
+    public var versions: [String]
+    public var id: String { name }
+}
+
+public struct FoundOnDrive: Codable, Equatable, Sendable {
+    public var drive: String
+    public var items: [FoundSeries]
+}
+
+/// An item's versions on one drive.
+public struct FoundSeries: Codable, Equatable, Sendable {
+    public var name: String
+    public var snapshots: Int
+    public var latest: String
+}
+
+/// What Google Drive holds under a name, as far as `discover` could tell.
+public enum GoogleCopy: Equatable, Sendable {
+    case locked
+    case unlocked
+    /// Google Drive answered and holds nothing under this name.
+    case none
+    /// Google Drive could not be asked: it may hold a locked copy.
+    case unknown
+}
+
+extension Discovered {
+    /// Names are matched without regard to case, as the engine matches them.
+    public func googleCopy(of name: String) -> GoogleCopy {
+        guard let googleDrive else { return .unknown }
+        guard let found = googleDrive.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) else { return .none }
+        return found.locked ? .locked : .unlocked
+    }
 }

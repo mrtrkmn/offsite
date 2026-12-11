@@ -125,8 +125,10 @@ struct GoogleRow: View {
     let signIn: () -> Void
 
     var body: some View {
-        Row(symbol: "cloud", title: "Google Drive", detail: detail, warn: !status.signedIn && !status.remote.isEmpty) { _ in
-            if status.signedIn {
+        Row(symbol: "cloud", title: "Google Drive", detail: detail, warn: (!status.signedIn && !status.remote.isEmpty) || status.signInNeeded) { _ in
+            if status.signInNeeded {
+                Button("Sign In…", action: signIn).controlSize(.small)
+            } else if status.signedIn {
                 if let used = status.drive?.used, let total = status.drive?.total, total > 0 {
                     UsageBar(fraction: Double(used) / Double(total))
                         .help("\(Format.bytes(used)) of \(Format.bytes(total)) used")
@@ -141,6 +143,7 @@ struct GoogleRow: View {
 
     private var detail: String {
         if status.remote.isEmpty { return String(localized: "Not signed in") }
+        if status.signInNeeded { return String(localized: "Sign in again") }
         guard status.signedIn else { return String(localized: "Waiting for a connection") }
         if let free = status.drive?.free {
             return String(localized: "Folder “\(status.driveFolder)” · \(Format.bytes(free)) free")
@@ -178,6 +181,10 @@ struct ItemRow: View {
     let restore: () -> Void
 
     private var problem: String? {
+        if model.moved[item.name] != nil {
+            // The row's title already names the item; the line has one line.
+            return String(localized: "Moved or renamed. Choose again.")
+        }
         if !item.lastError.isEmpty { return item.lastError }
         return item.drives.sorted { $0.key < $1.key }.first { !$0.value.lastError.isEmpty }.map { "\($0.key): \($0.value.lastError)" }
     }
@@ -261,6 +268,9 @@ struct ItemRow: View {
         Divider()
         Button("Restore…", action: restore)
         Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: item.path)]) }
+        #if APPSTORE
+        Button("Choose Folder Again…") { Prompts.chooseAgain(item, model) }
+        #endif
         Divider()
         Button("Stop Syncing…") { Prompts.confirmRemove(item, model) }
     }

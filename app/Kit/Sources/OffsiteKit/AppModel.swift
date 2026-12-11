@@ -38,10 +38,38 @@ public final class AppModel: ObservableObject {
     /// The sync running now, as the engine reports it; nil when idle.
     @Published public private(set) var progress: LiveProgress?
 
-    public let engine: Engine
+    /// Items whose folder was moved or deleted since it was chosen, by item
+    /// name (App Store build only). Drives are left out: one that is not
+    /// plugged in is not a problem.
+    @Published public private(set) var moved: [String: BookmarkProblem] = [:]
 
-    public init(engine: Engine) {
+    public let engine: Engine
+    /// The folders and drives the person chose; nil outside the sandbox.
+    public let bookmarks: Bookmarks?
+    private var bookmarkProblems: [String: BookmarkProblem] = [:]
+    public let schedule: ScheduleMode
+
+    public init(engine: Engine, bookmarks: Bookmarks? = nil, schedule: ScheduleMode = .launchd) {
         self.engine = engine
+        self.bookmarks = bookmarks
+        self.schedule = schedule
+    }
+
+    /// Open the remembered folders and drives again: at launch and whenever a
+    /// drive is plugged in.
+    public func reopenBookmarks() {
+        guard let bookmarks else { return }
+        bookmarkProblems = bookmarks.openAll()
+        moved = Self.itemProblems(bookmarkProblems, items: status?.items ?? [])
+    }
+
+    /// The problems that belong to items, by item name.
+    nonisolated static func itemProblems(_ problems: [String: BookmarkProblem], items: [Item]) -> [String: BookmarkProblem] {
+        var found: [String: BookmarkProblem] = [:]
+        for item in items {
+            if let problem = problems[item.path] { found[item.name] = problem }
+        }
+        return found
     }
 
     // --- reading ---------------------------------------------------------------
@@ -51,6 +79,7 @@ public final class AppModel: ObservableObject {
             let fresh = try await engine.status()
             status = fresh
             progress = fresh.progress
+            if bookmarks != nil { moved = Self.itemProblems(bookmarkProblems, items: fresh.items) }
         } catch {
             if status == nil { fail(error) }
         }
@@ -161,6 +190,7 @@ public final class AppModel: ObservableObject {
     public func addFolder(_ url: URL, password: String?) async {
         await act(String(localized: "Adding \(url.lastPathComponent)…")) {
             let added = try await self.engine.addFolder(url.path, password: password)
+            try? self.bookmarks?.remember(url)
             let preview = added.preview
             self.notice = Notice(
                 text: String(localized: "Added \(added.item.name): \(Format.files(preview.totalFiles)), \(Format.bytes(preview.totalBytes)), \(preview.ignored) ignored. Scheduled backups start in 10 minutes, or now with Sync Now."),
@@ -171,6 +201,18 @@ public final class AppModel: ObservableObject {
     public func remove(_ item: Item) async {
         await act(String(localized: "Removing \(item.name)…"), done: String(localized: "Stopped syncing \(item.name). Its copies were left in place.")) {
             try await self.engine.ok(["folder", "remove", item.name])
+            self.bookmarks?.forget(path: item.path)
+        }
+    }
+
+    /// Back up `item` from where its folder is now. Only its place changes:
+    /// its name, settings, password and history all stay.
+    public func relink(_ item: Item, to url: URL) async {
+        await act(String(localized: "Updating where \(item.name) is…"), done: String(localized: "\(item.name) is backed up from \(url.path) now.")) {
+            try await self.engine.ok(["folder", "move", item.name, url.path])
+            self.bookmarks?.forget(path: item.path)
+            try? self.bookmarks?.remember(url)
+            self.bookmarkProblems[item.path] = nil
         }
     }
 
@@ -212,15 +254,75 @@ public final class AppModel: ObservableObject {
         }
     }
 
+    // --- backups made elsewhere -------------------------------------------------
+
+    /// What is on Google Drive and the drives, including backups not set up on
+    /// this Mac; nil (and a notice) when the engine could not look.
+    public func discover() async -> Discovered? {
+        activity = String(localized: "Looking for backups…")
+        defer { activity = nil }
+        do {
+            return try await engine.discover()
+        } catch {
+            fail(error)
+            return nil
+        }
+    }
+
+    /// Restore a backup found on Google Drive into `destination`.
+    public func restoreFound(_ name: String, to destination: URL, password: String?) async -> Bool {
+        var restored = false
+        await act(String(localized: "Restoring \(name)…"), done: String(localized: "\(name) was restored to \(destination.path).")) {
+            let lock = password == nil ? [] : ["--password-stdin"]
+            try await self.engine.ok(["folder", "restore", name, destination.path] + lock, input: password.map { $0 + "\n" })
+            restored = true
+        }
+        return restored
+    }
+
+    /// Restore the latest version of `name` from a plugged-in drive.
+    public func restoreFromDrive(_ name: String, drive: String, to destination: URL) async -> Bool {
+        var restored = false
+        await act(String(localized: "Restoring \(name)…"), done: String(localized: "\(name) was restored to \(destination.path).")) {
+            try await self.engine.ok(["restore", name, destination.path, "--from", drive])
+            restored = true
+        }
+        return restored
+    }
+
+    /// Back up a restored folder under its old name, so what is already on
+    /// Google Drive is not uploaded again. How many files were already there;
+    /// nil when it could not be added.
+    public func continueBackingUp(_ url: URL, name: String, password: String?) async -> Int? {
+        var adopted: Int?
+        await act(String(localized: "Adding \(url.lastPathComponent)…"), done: String(localized: "\(name) is backed up from \(url.path) now.")) {
+            let added = try await self.engine.addFolder(url.path, name: name, password: password)
+            try? self.bookmarks?.remember(url)
+            adopted = added.adopted ?? 0
+        }
+        return adopted
+    }
+
+    /// Google sign-in done by the app (App Store build): the engine checks the
+    /// token with Google and keeps it in the keychain.
+    public func signIn(clientID: String, refreshToken: String, folder: String) async {
+        await act(String(localized: "Signing in to Google…"), done: String(localized: "Signed in. Files go to the Drive folder “\(folder)”.")) {
+            try await self.engine.ok(["login", "--client-id", clientID, "--token-stdin", "--folder", folder], input: refreshToken + "\n")
+        }
+    }
+
     public func addDrive(_ url: URL, password: String) async {
         await act(String(localized: "Setting up \(url.lastPathComponent)…"), done: String(localized: "\(url.lastPathComponent) is set up. It is backed up to whenever it is plugged in.")) {
             try await self.engine.ok(["drive", "add", url.path, "--password-stdin"], input: password + "\n")
+            try? self.bookmarks?.remember(url)
         }
     }
 
     public func removeDrive(_ name: String) async {
         await act(String(localized: "Removing \(name)…"), done: String(localized: "Stopped using \(name). The backups on it were left in place.")) {
+            let path = self.status?.drives.first { $0.name == name }?.path
             try await self.engine.ok(["drive", "remove", name])
+            if let path { self.bookmarks?.forget(path: path) }
         }
     }
 
@@ -230,10 +332,46 @@ public final class AppModel: ObservableObject {
         }
     }
 
-    public func setAutomatic(_ on: Bool) async {
-        await act(on ? String(localized: "Turning on automatic sync…") : String(localized: "Turning off automatic sync…")) {
-            try await self.engine.ok(["schedule", on ? "install" : "remove"])
+    /// Whether backups run every hour and when a drive is plugged in.
+    public var isAutomatic: Bool {
+        switch schedule {
+        case .launchd: status?.schedule.installed ?? false
+        // On unless the person turned it off: the app only runs while open.
+        case let .inApp(defaults): defaults.object(forKey: "automatic") as? Bool ?? true
         }
+    }
+
+    public func setAutomatic(_ on: Bool) async {
+        switch schedule {
+        case .launchd:
+            await act(on ? String(localized: "Turning on automatic sync…") : String(localized: "Turning off automatic sync…")) {
+                try await self.engine.ok(["schedule", on ? "install" : "remove"])
+            }
+        case let .inApp(defaults):
+            objectWillChange.send()
+            defaults.set(on, forKey: "automatic")
+        }
+    }
+
+    /// When the app's own hourly run last went (App Store build).
+    public var lastScheduledRun: Date? {
+        guard case let .inApp(defaults) = schedule else { return nil }
+        return defaults.object(forKey: "lastScheduledRun") as? Date
+    }
+
+    /// One automatic run, as launchd would start it: the hourly one, or the
+    /// one for a drive that was just plugged in. The engine decides what is
+    /// due and records its own results and errors.
+    public func runScheduled(mounted: Bool, now: Date = Date()) async {
+        guard !syncing else { return }
+        syncing = true
+        _ = try? await engine.run(mounted ? ["auto", "--mounted"] : ["auto"])
+        syncing = false
+        // A drive run backs up to drives only; it does not count as the hourly run.
+        if !mounted, case let .inApp(defaults) = schedule {
+            defaults.set(now, forKey: "lastScheduledRun")
+        }
+        await refresh()
     }
 
     /// The file with ignore rules for all items, created if needed.

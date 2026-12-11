@@ -99,6 +99,25 @@ imzalamak için Xcode'da takımını seç. Sabit bir imza olmazsa macOS her
 derlemeden sonra anahtar zinciri iznini yeniden sorar ve zamanlanmış
 çalıştırmalar bu soruyu yanıtlayamaz.
 
+**Mac App Store**
+
+Mac App Store sürümü hazırlanıyor. Klasörleri Google Drive'a ve harici disklere
+yedekler, eski sürümleri ve kilitli klasörleri korur, yeni bir Mac'te yedekleri
+bulup geri yükler. iPhone yedeği ve komut satırı aracı bu sürümde yok. Uygulama
+açıkken saatte bir yedek alır ve girişte açılıp açılmayacağını bir kez sorar.
+Google'a kendi istemcisiyle girer. Yedeklerini Drive'da ayrı bir "Offsite"
+klasöründe, disklerde de `offsite-appstore` adlı klasörde tutar.
+
+İki sürüm aynı Mac'te birlikte çalışamaz. App Store sürümüne geçmeden önce
+Offsite'ın ayarlarında **Her saat ve bir disk takıldığında eşzamanla**
+seçeneğini kapat (ya da `offsite schedule remove` komutunu çalıştır). Sonra
+Offsite'tan çık ve uygulamayı Çöp Sepeti'ne taşı. App Store sürümü bu sürümün
+yedeklerini göremez (Google ona yalnızca kendi yüklediği dosyaları gösterir).
+Bu yüzden ilk yedekte her şeyi baştan yükler, Drive'da da bir o kadar boş yer
+ister. Bu sürümle alınan yedekler yerinde kalır. Onları rclone ile ya da App
+Store sürümünün kurulu olmadığı bir Mac'te bu sürümle geri yükleyebilirsin.
+Ayrıntılar [destek sayfasında](https://offsite.mrturkmen.com/support/).
+
 ## Hızlı başlangıç
 
 ```bash
