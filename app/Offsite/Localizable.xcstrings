@@ -471,6 +471,16 @@
         }
       }
     },
+    "Choose the external drive. A folder named “offsite-appstore” is created on it. Nothing else on the drive is touched." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Harici diski seç. Diskte “offsite-appstore” adlı bir klasör açılır. Diskteki başka hiçbir şeye dokunulmaz."
+          }
+        }
+      }
+    },
     "Choose the external drive. A folder named “offsite” is created on it. Nothing else on the drive is touched." : {
       "localizations" : {
         "tr" : {
@@ -1281,6 +1291,16 @@
         }
       }
     },
+    "Sign-in opens in a Google window. Offsite can only see the files it creates itself." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google penceresinde giriş yapılır. Offsite yalnızca kendi oluşturduğu dosyaları görebilir."
+          }
+        }
+      }
+    },
     "Sign-in opens in your browser. Offsite can only see the files it creates itself." : {
       "localizations" : {
         "tr" : {
@@ -1717,16 +1737,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "bir dakikadan az"
-          }
-        }
-      }
-    },
-    "macOS" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS"
           }
         }
       }

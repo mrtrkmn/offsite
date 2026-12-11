@@ -119,12 +119,18 @@ enum Prompts {
         }
     }
 
+    #if APPSTORE
+    private static let driveMessage = String(localized: "Choose the external drive. A folder named “offsite-appstore” is created on it. Nothing else on the drive is touched.")
+    #else
+    private static let driveMessage = String(localized: "Choose the external drive. A folder named “offsite” is created on it. Nothing else on the drive is touched.")
+    #endif
+
     static func addDrive(_ model: AppModel) {
         guard let url = chooseFolder(
             prompt: String(localized: "Use This Drive"),
-            message: String(localized: "Choose the external drive. A folder named “offsite” is created on it. Nothing else on the drive is touched."),
+            message: driveMessage,
             startAt: "/Volumes") else { return }
-        let existing = FileManager.default.fileExists(atPath: url.appendingPathComponent("offsite/config").path)
+        let existing = FileManager.default.fileExists(atPath: url.appendingPathComponent("\(Build.storeFolder)/config").path)
         let password = existing
             ? existingPassword(title: String(localized: "Password for the backups on “\(url.lastPathComponent)”"), message: String(localized: "This drive already holds Offsite backups. Enter their password to keep using them."))
             : newPassword(title: String(localized: "Password for “\(url.lastPathComponent)”"), message: String(localized: "Everything stored on the drive is encrypted with this password. It is kept in your keychain. If it is lost, the backups on this drive cannot be opened by anyone."))

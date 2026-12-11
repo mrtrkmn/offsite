@@ -34,7 +34,9 @@ struct PanelView: View {
                         ForEach(status.items) { item in
                             ItemRow(item: item, drives: status.drives) { openWindow(id: "restore", value: item.name); bringForward() }
                         }
+                        #if !APPSTORE
                         PhoneRow(phone: status.phone) { settings() }
+                        #endif
                     }
                 }
                 .frame(maxHeight: 360)

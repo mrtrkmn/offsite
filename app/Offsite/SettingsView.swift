@@ -10,7 +10,9 @@ struct SettingsView: View {
         TabView(selection: $tab) {
             GeneralSettings().tabItem { Label("General", systemImage: "gearshape") }.tag(0)
             DriveSettings().tabItem { Label("Drives", systemImage: "externaldrive") }.tag(1)
+            #if !APPSTORE
             PhoneSettings().tabItem { Label("iPhone", systemImage: "iphone") }.tag(2)
+            #endif
         }
         .frame(width: 460)
         .task { await model.refresh() }
@@ -39,6 +41,14 @@ private struct ActivityLine: View {
 }
 
 private struct GeneralSettings: View {
+    private var signInNote: String {
+        #if APPSTORE
+        String(localized: "Sign-in opens in a Google window. Offsite can only see the files it creates itself.")
+        #else
+        String(localized: "Sign-in opens in your browser. Offsite can only see the files it creates itself.")
+        #endif
+    }
+
     @EnvironmentObject private var model: AppModel
     @State private var folder = ""
     @State private var openAtLogin = SMAppService.mainApp.status == .enabled
@@ -51,13 +61,13 @@ private struct GeneralSettings: View {
                     Text(model.status?.signedIn == true ? String(localized: "Signed in") : model.status?.remote.isEmpty == false ? String(localized: "Signed in, not reachable right now") : String(localized: "Not signed in"))
                         .foregroundStyle(.secondary)
                 }
-                TextField("Drive folder", text: $folder, prompt: Text("macOS"))
+                TextField("Drive folder", text: $folder, prompt: Text(verbatim: Build.driveFolder))
                     .help("Everything is kept inside this folder on your Google Drive.")
                 Button(model.status?.remote.isEmpty == false ? String(localized: "Use This Folder") : String(localized: "Sign In with Google…")) {
-                    Task { await model.signIn(folder: folder.isEmpty ? "macOS" : folder) }
+                    Task { await model.signIn(folder: folder.isEmpty ? Build.driveFolder : folder) }
                 }
                 .disabled(model.activity != nil)
-                Text("Sign-in opens in your browser. Offsite can only see the files it creates itself.")
+                Text(signInNote)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
