@@ -357,7 +357,7 @@
 				);
 				MARKETING_VERSION = 0.3.1;
 				OFFSITE_ENGINE_FEATURES = appstore;
-				OFFSITE_GOOGLE_CLIENT_ID = "";
+				OFFSITE_GOOGLE_CLIENT_ID = "772705086391-bjt1cp1s66pvp2dk6n30oavau84vehgi.apps.googleusercontent.com";
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.mrtrkmn.offsite.appstore;
 				PRODUCT_NAME = Offsite;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "APPSTORE $(inherited)";
@@ -394,7 +394,7 @@
 				);
 				MARKETING_VERSION = 0.3.1;
 				OFFSITE_ENGINE_FEATURES = appstore;
-				OFFSITE_GOOGLE_CLIENT_ID = "";
+				OFFSITE_GOOGLE_CLIENT_ID = "772705086391-bjt1cp1s66pvp2dk6n30oavau84vehgi.apps.googleusercontent.com";
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.mrtrkmn.offsite.appstore;
 				PRODUCT_NAME = Offsite;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "APPSTORE $(inherited)";
