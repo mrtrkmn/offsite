@@ -7,6 +7,9 @@ pub enum Error {
     /// A local iPhone backup that must not leave the Mac.
     #[error("{0}")]
     BackupNotReady(String),
+    /// Google no longer accepts the sign-in (revoked, expired, or never made).
+    #[error("Sign in to Google again: {0}")]
+    SignInNeeded(String),
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

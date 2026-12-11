@@ -30,6 +30,8 @@ crypto_secretbox = { version = "0.1", optional = true }
 aes = { version = "0.8", optional = true }
 data-encoding = { version = "2", optional = true }
 getrandom = { version = "0.2", optional = true }
+# The Google Drive API, for the App Store build (native-drive).
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"], optional = true }
 
 [features]
 # The Developer ID build: Google Drive through rclone, the iPhone and WhatsApp
@@ -40,8 +42,9 @@ rclone = []
 # The iPhone backup reaches Google Drive through rclone.
 phone = ["rclone", "dep:idevice", "dep:tokio", "dep:sha1", "dep:plist"]
 launchd = ["dep:plist"]
-native-drive = ["dep:scrypt", "dep:crypto_secretbox", "dep:aes", "dep:data-encoding", "dep:getrandom"]
+native-drive = ["dep:scrypt", "dep:crypto_secretbox", "dep:aes", "dep:data-encoding", "dep:getrandom", "dep:reqwest"]
 appstore = ["native-drive"]
 
 [dev-dependencies]
 plist = "1"
+tiny_http = "0.12"

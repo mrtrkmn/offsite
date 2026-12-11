@@ -5,6 +5,8 @@ pub mod backupdir;
 pub mod config;
 #[cfg(feature = "native-drive")]
 pub mod crypt;
+#[cfg(feature = "native-drive")]
+pub mod gdrive;
 pub mod drives;
 pub mod error;
 pub mod home;

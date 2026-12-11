@@ -1,4 +1,6 @@
 #![allow(dead_code)]
+#[cfg(feature = "native-drive")]
+pub mod fake_drive;
 use std::fs;
 use std::path::{Path, PathBuf};
 
