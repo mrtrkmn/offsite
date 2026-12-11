@@ -28,16 +28,27 @@ fi
 rm -rf "$BUILD"
 mkdir -p "$DIST"
 xcodebuild -project "$REPO/app/Offsite.xcodeproj" -scheme Offsite -configuration Release \
-    -derivedDataPath "$BUILD" \
+    -derivedDataPath "$BUILD" -destination "generic/platform=macOS" \
     MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$(date +%Y%m%d%H%M)" \
     build | tail -5
 
 codesign --verify --deep --strict --verbose=2 "$APP"
 codesign -dv --verbose=2 "$APP/Contents/Helpers/offsite" 2>&1 | grep -E 'Authority=Developer ID|flags=.*runtime|Timestamp'
+echo "app: $(lipo -archs "$APP/Contents/MacOS/Offsite")  engine: $(lipo -archs "$APP/Contents/Helpers/offsite")"
+if codesign -d --entitlements - "$APP" 2>/dev/null | grep -q get-task-allow; then
+    echo "The app still asks for get-task-allow; notarization would fail." >&2
+    exit 1
+fi
 
 rm -f "$ZIP"
 ditto -c -k --keepParent "$APP" "$ZIP"
-xcrun notarytool submit "$ZIP" --keychain-profile "$PROFILE" --wait
+OUT="$(xcrun notarytool submit "$ZIP" --keychain-profile "$PROFILE" --wait)"
+echo "$OUT"
+if ! echo "$OUT" | grep -q "status: Accepted"; then
+    ID="$(echo "$OUT" | sed -n "s/^ *id: //p" | head -1)"
+    xcrun notarytool log "$ID" --keychain-profile "$PROFILE" >&2
+    exit 1
+fi
 xcrun stapler staple "$APP"
 xcrun stapler validate "$APP"
 rm -f "$ZIP"
