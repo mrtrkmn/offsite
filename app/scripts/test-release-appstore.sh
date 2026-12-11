@@ -7,8 +7,9 @@ set -u
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 fail=0
 expect() { # <name> <text the error must contain> <command...>
+    # Only the error output counts: the "ok" lines name the checks that passed.
     name="$1"; want="$2"; shift 2
-    out="$("$@" 2>&1)"; code=$?
+    out="$("$@" 2>&1 >/dev/null)"; code=$?
     if [ $code -ne 0 ] && printf '%s' "$out" | grep -qF "$want"; then echo "ok   $name"
     else echo "FAIL $name: exit $code, output: $out"; fail=1; fi
 }
@@ -61,7 +62,7 @@ expect "stops when the Google client ID is empty" "has no Google client ID" "$SC
 
 A="$(make_app sparkle)"
 mkdir -p "$A/Contents/Frameworks/Sparkle.framework"
-expect "stops when Sparkle is inside" "Sparkle" "$SCRIPT" --check "$A" 0.0.1
+expect "stops when Sparkle is inside" "contains Sparkle" "$SCRIPT" --check "$A" 0.0.1
 
 A="$(make_app debug)"
 sign_app "$A" "$T/debug.ents"
@@ -69,7 +70,7 @@ expect "stops when the app asks for get-task-allow" "get-task-allow" "$SCRIPT" -
 
 A="$(make_app lonely)"
 sign_engine "$A" "$T/lonely.ents"; sign_app "$A" "$T/app.ents"
-expect "stops when the engine does not inherit the sandbox" "engine entitlements" "$SCRIPT" --check "$A" 0.0.1
+expect "stops when the engine does not inherit the sandbox" "not app-sandbox and inherit only" "$SCRIPT" --check "$A" 0.0.1
 
 A="$(make_app thin-engine)"
 cp "$T/thin" "$A/Contents/Helpers/offsite"; sign_engine "$A" "$T/engine.ents"; sign_app "$A" "$T/app.ents"
