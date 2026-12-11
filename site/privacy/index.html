@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offsite Privacy Policy</title>
+<meta name="description" content="What Offsite does with your files and your Google sign-in.">
+<link rel="icon" href="/logo.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><div class="wrap"><a class="home" href="/"><img src="/logo.svg" alt="">Offsite</a><nav><a href="/privacy/">Privacy</a><a href="/support/">Support</a><a href="https://github.com/mrtrkmn/offsite">GitHub</a></nav></div></header>
+<main class="wrap">
+<article>
+<h1>Privacy Policy</h1>
+<p class="date">Effective 11 December 2026</p>
+<p>Offsite runs entirely on your Mac. It has no server and no analytics, and it does not collect any data: its author receives nothing from it. This applies to both versions, the direct download and the Mac App Store version.</p>
+
+<h2>Your files</h2>
+<p>Your files go only to the destinations you set up: your own Google Drive and the external drives you add. Folders you lock are encrypted on your Mac before they are uploaded or written to a drive.</p>
+
+<h2>Google Drive</h2>
+<p>When you sign in, Offsite receives permission to see and manage only the files and folders it created itself in your Google Drive (the <code>drive.file</code> permission). It uses that to upload the folders you chose, keep earlier versions of them, and download them again when you ask. It cannot see the rest of your Drive.</p>
+<ul>
+<li><strong>Mac App Store version.</strong> Offsite signs in with its own Google client. The sign-in token is kept in the macOS keychain and is sent only to Google. The app talks only to Google: <code>accounts.google.com</code> to sign in, and <code>oauth2.googleapis.com</code> and <code>www.googleapis.com</code> for Google Drive.</li>
+<li><strong>Direct download.</strong> Offsite signs in through rclone, with the same <code>drive.file</code> permission. The sign-in token is kept on your Mac in rclone's settings file and is sent only to Google. To find updates, the app reads a file from GitHub, which sees your IP address as with any download.</li>
+</ul>
+<p>Offsite's use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+<h2>Passwords</h2>
+<p>Passwords for locked folders, external drives and (in the direct download) the iPhone backup are kept in the macOS keychain. They are never sent anywhere. A lost password cannot be recovered by anyone, the author included.</p>
+
+<h2>Removing Offsite's access</h2>
+<p>To withdraw Offsite's access to your Google Drive, remove it at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. The backups already on your Drive and drives stay where they are.</p>
+
+<h2>Changes</h2>
+<p>Changes to this policy are published on this page and in the <a href="https://github.com/mrtrkmn/offsite/commits/main/PRIVACY.md">project's history</a>. Questions are welcome on the <a href="/support/">support page</a>.</p>
+</article>
+</main>
+<footer><div class="wrap"><span>Offsite is free software under the GPL-3.0-or-later licence.</span><a href="/privacy/">Privacy</a><a href="/support/">Support</a><a href="https://github.com/mrtrkmn/offsite">Source code</a></div></footer>
+</body>
+</html>

@@ -43,3 +43,7 @@ jobs:
       - name: Test
         working-directory: app/Kit
         run: swift test
+      - name: Check the pages and the addresses the apps talk to
+        run: |
+          app/scripts/test-site.sh
+          app/scripts/test-network-hosts.sh
