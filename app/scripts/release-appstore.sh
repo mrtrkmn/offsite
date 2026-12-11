@@ -5,11 +5,13 @@
 #   ASC_KEY_ID=<key id> ASC_ISSUER_ID=<issuer id> app/scripts/release-appstore.sh 0.4.0 [--upload]
 #   app/scripts/release-appstore.sh --check <Offsite.app or .pkg> <version>
 #
-# Needs, once per Mac: an App Store Connect API key with the Admin or App
-# Manager role, saved as ~/.appstoreconnect/private_keys/AuthKey_<key id>.p8.
-# Xcode gets the key's path and altool its id; this script never reads it.
-# With it, Xcode creates the distribution certificates and the provisioning
-# profile itself (automatic signing).
+# Needs, once per Mac: an App Store Connect API key with the Admin role, saved
+# as ~/.appstoreconnect/private_keys/AuthKey_<key id>.p8. Xcode gets the key's
+# path and altool its id; this script never reads it. With it, Xcode signs
+# with Apple's cloud-managed distribution certificates and makes the
+# provisioning profile itself (automatic signing). An App Manager key cannot
+# use those certificates: the export then fails with "Cloud signing
+# permission error".
 #
 # Output: dist/appstore/Offsite-<version>.pkg. Without --upload nothing leaves
 # this Mac.
