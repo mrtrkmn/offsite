@@ -6,6 +6,7 @@ use std::collections::VecDeque;
 use std::path::Path;
 
 use offsite_cli::{run, Console, Ctx};
+#[cfg(feature = "phone")]
 use offsite_core::phone::Pmd;
 use offsite_core::runner::Runner;
 use offsite_core::secrets::Secrets;
@@ -72,13 +73,16 @@ pub fn agents_dir(home: &Home) -> std::path::PathBuf {
 pub fn go(home: &Home, runner: &dyn Runner, secrets: &dyn Secrets, config_path: &Path, rest: &[&str], answers: &[&str]) -> Done {
     let mut console = Script::answering(answers);
     // The phone is always reached through the given runner, never for real.
+    #[cfg(feature = "phone")]
     let phone = Pmd::new(runner);
     let mut ctx = Ctx {
         home: home.clone(),
         runner,
         secrets,
         store: &Rustic,
+        #[cfg(feature = "phone")]
         phone: Some(&phone),
+        #[cfg(feature = "launchd")]
         agents_dir: agents_dir(home),
         exe: "/Applications/Offsite.app/Contents/Helpers/offsite".into(),
         console: &mut console,

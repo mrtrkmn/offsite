@@ -1,6 +1,7 @@
 //! Talking to the iPhone through the pymobiledevice3 program (the fallback
 //! engine), with the program replaced by a recorder, and the readable
 //! WhatsApp archive.
+#![cfg(feature = "phone")]
 mod common;
 
 use std::fs;

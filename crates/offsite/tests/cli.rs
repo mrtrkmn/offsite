@@ -1,4 +1,5 @@
 //! The command line, with rclone replaced by a recorder.
+#![cfg(feature = "rclone")]
 mod support;
 
 use std::path::PathBuf;

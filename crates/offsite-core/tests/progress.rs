@@ -1,11 +1,13 @@
 //! Live progress: smoothing, the time left, rclone's statistics, and the
 //! progress file a run keeps while it lasts.
+#![cfg_attr(not(feature = "rclone"), allow(unused_imports, dead_code))]
 mod common;
 
 use std::fs;
 
 use common::{tree, FakeRunner, MemorySecrets, Tmp};
 use offsite_core::config::Config;
+#[cfg(feature = "rclone")]
 use offsite_core::mirror::{self, Rclone};
 use offsite_core::progress::{self, Live, Meter, Reporter};
 use offsite_core::store::Rustic;
@@ -85,6 +87,7 @@ fn words_for_counts_and_durations() {
 
 const STATS: &str = r#"{"time":"2026-12-03T23:47:18.485289+01:00","level":"info","msg":"\nTransferred:   \t  585.938 KiB / 585.938 KiB, 100%, 0 B/s, ETA -\nChecks:                 2 / 2, 100%, Listed 6\n","stats":{"bytes":600000,"checks":2,"errors":1,"totalBytes":600000,"totalChecks":2,"totalTransfers":2,"transfers":2,"transferring":[{"name":"photos/big.jpg","size":5000000,"bytes":100}]},"source":"accounting/stats.go:554"}"#;
 
+#[cfg(feature = "rclone")]
 #[test]
 fn statistics_are_read_from_rclones_json_log() {
     let live = mirror::parse_stats(STATS).unwrap();
@@ -93,6 +96,7 @@ fn statistics_are_read_from_rclones_json_log() {
     assert_eq!(mirror::parse_stats("not json"), None);
 }
 
+#[cfg(feature = "rclone")]
 #[test]
 fn the_log_file_gets_readable_lines() {
     let line = r#"{"time":"2026-12-03T23:47:18.485021+01:00","level":"info","msg":"Copied (new)","size":300000,"object":"f3"}"#;
@@ -153,6 +157,7 @@ fn a_file_left_by_a_process_that_is_gone_is_ignored() {
     assert_eq!(progress::read(&t.home), None);
 }
 
+#[cfg(feature = "rclone")]
 #[test]
 fn a_sync_reports_real_totals_while_rclone_runs() {
     let t = Tmp::new();

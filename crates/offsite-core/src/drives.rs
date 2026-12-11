@@ -14,7 +14,12 @@ use crate::secrets::Secrets;
 use crate::store::Store;
 use crate::{bail, Error, Home, Result};
 
+/// The store's folder on a drive. The App Store build keeps its own, so the
+/// two builds never prune each other's backups.
+#[cfg(not(feature = "appstore"))]
 pub const STORE_FOLDER: &str = "offsite";
+#[cfg(feature = "appstore")]
+pub const STORE_FOLDER: &str = "offsite-appstore";
 
 /// The store's folder on the drive that appears at `volume`.
 pub fn store_folder(volume: &Path) -> PathBuf {

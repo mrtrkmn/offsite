@@ -1,5 +1,6 @@
 //! The iPhone backup's upload steps against the real rclone program, with a
 //! local folder standing in for Google Drive. Skipped without rclone.
+#![cfg(feature = "rclone")]
 mod common;
 
 use std::fs;

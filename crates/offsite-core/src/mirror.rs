@@ -9,6 +9,7 @@
 //! backup/...                   iPhone backup (see `upload`)
 //! ```
 
+#[cfg(feature = "rclone")]
 use std::io::Write;
 use std::path::Path;
 
@@ -16,9 +17,14 @@ use chrono::{DateTime, NaiveDateTime, Utc};
 use serde::Serialize;
 
 use crate::progress::Live;
-use crate::runner::{checked, Cmd, Env, Runner};
-use crate::{bail, Result};
+use crate::runner::Env;
+#[cfg(feature = "rclone")]
+use crate::runner::{checked, Cmd, Runner};
+use crate::Result;
+#[cfg(feature = "rclone")]
+use crate::bail;
 
+#[cfg(feature = "rclone")]
 pub const RCLONE: &str = "rclone";
 /// Name of the encrypted rclone remote that exists only in the environment of one command.
 pub const LOCK_REMOTE: &str = "offsitelock";
@@ -79,11 +85,13 @@ pub trait Mirror {
     fn exists(&self, at: &str) -> bool;
 }
 
+#[cfg(feature = "rclone")]
 pub struct Rclone<'a> {
     runner: &'a dyn Runner,
     transfers: u32,
 }
 
+#[cfg(feature = "rclone")]
 impl<'a> Rclone<'a> {
     pub fn new(runner: &'a dyn Runner, transfers: u32) -> Rclone<'a> {
         Rclone { runner, transfers }
@@ -113,6 +121,7 @@ impl<'a> Rclone<'a> {
     }
 }
 
+#[cfg(feature = "rclone")]
 /// rclone's statistics from one `--use-json-log` line, if it carries them.
 pub fn parse_stats(line: &str) -> Option<Live> {
     let value: serde_json::Value = serde_json::from_str(line).ok()?;
@@ -126,6 +135,7 @@ pub fn parse_stats(line: &str) -> Option<Live> {
     Some(Live { checks: number("checks"), transfers: number("transfers"), bytes: number("bytes"), errors: number("errors"), transferring })
 }
 
+#[cfg(feature = "rclone")]
 /// A `--use-json-log` line as plain text for the log file:
 /// "2026-12-03 23:47:18 INFO  : a/b.txt: Copied (new)". Other lines stay as they are.
 pub fn log_text(line: &str) -> String {
@@ -142,6 +152,7 @@ pub fn log_text(line: &str) -> String {
     )
 }
 
+#[cfg(feature = "rclone")]
 /// Where the Google sign-in page is opened.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub enum Browser {
@@ -155,6 +166,7 @@ pub enum Browser {
     Off,
 }
 
+#[cfg(feature = "rclone")]
 /// An own Google client ID and its secret.
 #[derive(Debug, Clone, Copy)]
 pub struct Client<'s> {
@@ -162,6 +174,7 @@ pub struct Client<'s> {
     pub secret: &'s str,
 }
 
+#[cfg(feature = "rclone")]
 /// The program rclone starts to open the sign-in link (macOS `open`, found
 /// on PATH). rclone has no switch to stop that for `config create` or
 /// `config reconnect` (only `rclone authorize --auth-no-open-browser`), so
@@ -174,6 +187,7 @@ fn opener_script(browser: &Browser) -> Option<&'static str> {
     }
 }
 
+#[cfg(feature = "rclone")]
 /// Set `key = value` in `section` of an rclone settings file's text, adding
 /// the line (or the section) when missing. Everything else stays as it is.
 pub fn set_ini_value(text: &str, section: &str, key: &str, value: &str) -> String {
@@ -216,6 +230,7 @@ pub fn set_ini_value(text: &str, section: &str, key: &str, value: &str) -> Strin
     text
 }
 
+#[cfg(feature = "rclone")]
 impl Rclone<'_> {
     /// Environment for a sign-in: the client secret (kept off the command
     /// line), and the chosen browser. The returned folder holds the stand-in
@@ -316,6 +331,7 @@ impl Rclone<'_> {
     }
 }
 
+#[cfg(feature = "rclone")]
 fn local(path: &Path) -> Result<&str> {
     match path.to_str() {
         Some(text) => Ok(text),
@@ -323,6 +339,7 @@ fn local(path: &Path) -> Result<&str> {
     }
 }
 
+#[cfg(feature = "rclone")]
 impl Mirror for Rclone<'_> {
     fn installed(&self) -> bool {
         self.runner.has_program(RCLONE)

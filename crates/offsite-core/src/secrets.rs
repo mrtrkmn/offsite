@@ -5,7 +5,12 @@
 
 use crate::{bail, Error, Result};
 
+/// The keychain service. The App Store build keeps its own, so neither build
+/// asks for the other's entries.
+#[cfg(not(feature = "appstore"))]
 pub const SERVICE: &str = "offsite";
+#[cfg(feature = "appstore")]
+pub const SERVICE: &str = "offsite-appstore";
 /// When set, this one password answers every request (machines without a keychain, tests).
 pub const ENV: &str = "OFFSITE_PASSWORD";
 

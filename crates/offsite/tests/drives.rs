@@ -1,5 +1,6 @@
 //! External drives from the command line: temporary folders stand in for
 //! the drives, the store is the real one, rclone is a recorder.
+#![cfg(feature = "rclone")]
 mod support;
 
 use std::fs;

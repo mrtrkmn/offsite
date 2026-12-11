@@ -33,7 +33,9 @@ fn main() {
         runner: &System,
         secrets: &Keychain,
         store: &Rustic,
+        #[cfg(feature = "phone")]
         phone: None,
+        #[cfg(feature = "launchd")]
         agents_dir: offsite_core::schedule::default_agents_dir(),
         exe: std::env::current_exe().unwrap_or_else(|_| "offsite".into()),
         console: &mut console,

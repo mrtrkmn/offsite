@@ -2,6 +2,7 @@
 //! standing in for Google Drive. Skipped when rclone is not installed.
 //! This checks the rclone options the engine relies on; signing in to Google
 //! and Drive-specific behaviour are checked by hand against a real Google account.
+#![cfg(feature = "rclone")]
 mod support;
 
 use std::fs;

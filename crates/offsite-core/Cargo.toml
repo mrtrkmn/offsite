@@ -14,16 +14,28 @@ thiserror = "2"
 toml = "1"
 ignore = "0.4"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
-plist = "1"
+plist = { version = "1", optional = true }
 keyring = "4"
 # The external-drive store. Pinned exactly: both are before 1.0 and may change.
 rustic_core = "=0.14.0"
 rustic_backend = { version = "=0.8.0", default-features = false }
 # The iPhone. Pinned exactly for the same reason.
-idevice = { version = "=0.1.68", default-features = false, features = ["ring", "usbmuxd", "mobilebackup2"] }
-tokio = { version = "1", features = ["rt"] }
-sha1 = "0.10"
+idevice = { version = "=0.1.68", default-features = false, features = ["ring", "usbmuxd", "mobilebackup2"], optional = true }
+tokio = { version = "1", features = ["rt"], optional = true }
+sha1 = { version = "0.10", optional = true }
 libc = "0.2"
+
+[features]
+# The Developer ID build: Google Drive through rclone, the iPhone and WhatsApp
+# backup, and launchd agents. The App Store build turns these off and uses
+# `appstore` instead (`--no-default-features --features appstore`).
+default = ["rclone", "phone", "launchd"]
+rclone = []
+# The iPhone backup reaches Google Drive through rclone.
+phone = ["rclone", "dep:idevice", "dep:tokio", "dep:sha1", "dep:plist"]
+launchd = ["dep:plist"]
+native-drive = []
+appstore = ["native-drive"]
 
 [dev-dependencies]
 plist = "1"

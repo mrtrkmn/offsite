@@ -1,4 +1,5 @@
 //! The iPhone commands with a pretend phone and a recorder for rclone. Also covers drives.
+#![cfg(feature = "phone")]
 mod support;
 
 use std::fs;

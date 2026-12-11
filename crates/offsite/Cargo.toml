@@ -15,12 +15,20 @@ name = "offsite"
 path = "src/main.rs"
 
 [dependencies]
-offsite-core = { path = "../offsite-core" }
+offsite-core = { path = "../offsite-core", default-features = false }
 serde.workspace = true
 serde_json.workspace = true
 clap = { version = "4", features = ["derive"] }
 rpassword = "7"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+[features]
+default = ["rclone", "phone", "launchd"]
+rclone = ["offsite-core/rclone"]
+phone = ["offsite-core/phone"]
+launchd = ["offsite-core/launchd"]
+native-drive = ["offsite-core/native-drive"]
+appstore = ["offsite-core/appstore", "native-drive"]
 
 [dev-dependencies]
 tempfile.workspace = true

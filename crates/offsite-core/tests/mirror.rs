@@ -1,5 +1,6 @@
 //! Syncing to Google Drive through rclone, with rclone itself replaced by a
 //! recorder.
+#![cfg(feature = "rclone")]
 mod common;
 
 use std::fs;

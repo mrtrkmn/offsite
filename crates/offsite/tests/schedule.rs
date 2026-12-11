@@ -1,4 +1,5 @@
 //! Automatic runs: the launchd agents and the `auto` command. Also covers drives.
+#![cfg(feature = "launchd")]
 mod support;
 
 use std::fs;

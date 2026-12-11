@@ -25,6 +25,10 @@ jobs:
         run: cargo test --locked
       - name: Lint
         run: cargo clippy --all-targets --locked
+      - name: Test the App Store build
+        run: cargo test --locked --no-default-features --features appstore
+      - name: Lint the App Store build
+        run: cargo clippy --all-targets --locked --no-default-features --features appstore
 
   app:
     name: App logic (Swift)
