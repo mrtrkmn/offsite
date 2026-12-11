@@ -113,6 +113,28 @@ A version with a suffix, such as `0.3.0-beta.1`, is published as a
 pre-release; installed apps do not see it. The workflow stops if the version
 does not match `Cargo.toml` or the tag already exists.
 
+### The App Store version
+
+The sandboxed "Offsite (App Store)" target is built and uploaded from the
+Mac, with everything committed:
+
+```bash
+ASC_KEY_ID=<key id> ASC_ISSUER_ID=<issuer id> app/scripts/release-appstore.sh X.Y.Z --upload
+```
+
+The script archives the app, exports the installer package, checks what is
+inside it (sandbox and engine entitlements, the Google client ID, no Sparkle,
+the version, the signatures) and only then uploads it. After the upload it
+tags the commit it built `appstore-X.Y.Z-<build>`; push that tag. Without
+`--upload` it stops after the check, and
+`app/scripts/release-appstore.sh --check <.pkg> X.Y.Z` checks a package again.
+
+It needs an App Store Connect API key with the Admin role, saved as
+`~/.appstoreconnect/private_keys/AuthKey_<key id>.p8`: an App Manager key
+cannot use Apple's cloud signing certificates. The store texts, screenshots
+and review notes are in `app/AppStore/`; its README says how to make the
+screenshots again.
+
 ## Conduct
 
 Be kind and specific. Harassment and personal attacks are not accepted in

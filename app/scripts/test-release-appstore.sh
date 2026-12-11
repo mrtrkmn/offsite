@@ -83,4 +83,18 @@ A="$(make_app adhoc)"
 expect "stops when everything else is right but the signature is not Apple Distribution" "Apple Distribution" "$SCRIPT" --check "$A" 0.0.1
 
 expect "stops without App Store Connect key ids" "ASC_KEY_ID" env -u ASC_KEY_ID -u ASC_ISSUER_ID "$SCRIPT" 0.0.1
+expect "stops when the version is not like 1.2.3" "not a version like 1.2.3" "$SCRIPT" 0.4
+expect "stops when the version has letters" "not a version like 1.2.3" "$SCRIPT" 0.4.0-beta
+
+# A checkout with a change that is not committed: the build would match no commit.
+R="$T/checkout"; mkdir -p "$R/app/scripts"
+cp "$SCRIPT" "$R/app/scripts/"
+git -C "$R" init -q && git -C "$R" add . \
+    && git -C "$R" -c user.name=test -c user.email=test@example.invalid commit -qm start
+echo new > "$R/app/scripts/new-file"
+expect "stops when the checkout has a file that is not committed" "not committed" \
+    env ASC_KEY_ID=x ASC_ISSUER_ID=y "$R/app/scripts/release-appstore.sh" 0.0.1
+rm "$R/app/scripts/new-file"; echo "# changed" >> "$R/app/scripts/release-appstore.sh"
+expect "stops when the checkout has a change that is not committed" "not committed" \
+    env ASC_KEY_ID=x ASC_ISSUER_ID=y "$R/app/scripts/release-appstore.sh" 0.0.1
 exit $fail

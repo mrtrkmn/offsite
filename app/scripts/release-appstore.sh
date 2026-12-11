@@ -13,6 +13,10 @@
 # use those certificates: the export then fails with "Cloud signing
 # permission error".
 #
+# The version is three numbers (1.2.3) and every change must be committed, so
+# that a build always matches one commit. After an upload the script tags that
+# commit appstore-<version>-<build> (locally; push the tag yourself).
+#
 # Output: dist/appstore/Offsite-<version>.pkg. Without --upload nothing leaves
 # this Mac.
 set -eu
@@ -119,8 +123,15 @@ case "${2:-}" in
 --upload) UPLOAD=yes ;;
 *) fail "Unknown option $2" ;;
 esac
+echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || fail "$VERSION is not a version like 1.2.3."
 [ -n "${ASC_KEY_ID:-}" ] && [ -n "${ASC_ISSUER_ID:-}" ] \
     || fail "Set ASC_KEY_ID and ASC_ISSUER_ID to the App Store Connect API key's id and issuer id."
+git -C "$REPO" rev-parse -q --verify HEAD >/dev/null || fail "$REPO has no commit to build from."
+changes="$(git -C "$REPO" status --porcelain)"
+[ -z "$changes" ] || fail "These changes are not committed, so the build would match no commit:
+$changes"
+COMMIT="$(git -C "$REPO" rev-parse HEAD)"
+BUILD_NUMBER="$(date +%Y%m%d%H%M)"
 KEY="$HOME/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8"
 [ -f "$KEY" ] || fail "No App Store Connect API key at $KEY."
 
@@ -133,10 +144,10 @@ rm -f "$PKG"
 set -- -allowProvisioningUpdates -authenticationKeyPath "$KEY" \
     -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
 
-echo "Archiving $VERSION…"
+echo "Archiving $VERSION ($BUILD_NUMBER) from $COMMIT…"
 xcodebuild archive -project "$REPO/app/Offsite.xcodeproj" -scheme "Offsite (App Store)" -configuration Release \
     -destination "generic/platform=macOS" -archivePath "$BUILD/Offsite.xcarchive" -derivedDataPath "$BUILD/data" \
-    MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$(date +%Y%m%d%H%M)" "$@" \
+    MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" "$@" \
     > "$BUILD/archive.log" 2>&1 || { tail -30 "$BUILD/archive.log"; fail "The archive failed; the whole log is $BUILD/archive.log."; }
 
 echo "Exporting the installer package…"
@@ -151,4 +162,7 @@ check "$PKG" "$VERSION"
 echo "$PKG"
 if [ "$UPLOAD" = yes ]; then
     xcrun altool --upload-app --type macos --file "$PKG" --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+    TAG="appstore-$VERSION-$BUILD_NUMBER"
+    git -C "$REPO" tag -a "$TAG" -m "App Store $VERSION ($BUILD_NUMBER)" "$COMMIT"
+    echo "Uploaded $VERSION ($BUILD_NUMBER) from $COMMIT, tagged $TAG. Push it: git push origin $TAG"
 fi
