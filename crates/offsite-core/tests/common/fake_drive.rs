@@ -23,6 +23,8 @@ pub struct FakeDrive {
     /// When set, uploads fail with this sign-in message.
     pub sign_in_needed: RefCell<Option<String>>,
     pub uploads: RefCell<u64>,
+    /// Every call to upload, also those that fail.
+    pub upload_calls: RefCell<u64>,
 }
 
 impl FakeDrive {
@@ -108,6 +110,7 @@ impl DriveApi for FakeDrive {
     }
 
     fn upload(&self, parent: &str, name: &str, len: u64, modified: DateTime<Utc>, body: &mut dyn Read, sent: &mut dyn FnMut(u64)) -> Result<DriveFile> {
+        *self.upload_calls.borrow_mut() += 1;
         if let Some(reason) = self.sign_in_needed.borrow().clone() {
             return Err(Error::SignInNeeded(reason));
         }

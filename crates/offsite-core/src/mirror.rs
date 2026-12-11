@@ -28,6 +28,10 @@ use crate::bail;
 pub const RCLONE: &str = "rclone";
 /// Name of the encrypted rclone remote that exists only in the environment of one command.
 pub const LOCK_REMOTE: &str = "offsitelock";
+/// Where a locked item lives and its password, for a Mirror that encrypts by
+/// itself (the App Store build). Kept in the lock context, never in a process environment.
+pub const LOCK_TARGET: &str = "OFFSITE_LOCK_TARGET";
+pub const LOCK_PASSWORD: &str = "OFFSITE_LOCK_PASSWORD";
 /// History folders are named by the time they were made.
 pub const STAMP_FORMAT: &str = "%Y%m%dT%H%M%SZ";
 

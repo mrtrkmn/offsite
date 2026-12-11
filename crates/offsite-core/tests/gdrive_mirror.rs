@@ -1,0 +1,187 @@
+//! Backing up to Google Drive without rclone (the App Store build), against
+//! Drive in memory.
+#![cfg(feature = "native-drive")]
+
+mod common;
+
+use std::fs;
+use std::io::{Cursor, Read};
+use std::time::{Duration, Instant, SystemTime};
+
+use chrono::Utc;
+use common::fake_drive::FakeDrive;
+use common::{tree, MemorySecrets, Tmp};
+use offsite_core::config::Config;
+use offsite_core::crypt::Cipher;
+use offsite_core::gdrive::api::DriveApi;
+use offsite_core::gdrive::mirror::GoogleDrive;
+use offsite_core::mirror::{Mirror, STAMP_FORMAT};
+use offsite_core::progress::Live;
+use offsite_core::runner::Env;
+use offsite_core::store::Rustic;
+use offsite_core::sync::Engine;
+use offsite_core::{items, Error};
+
+struct World {
+    t: Tmp,
+    drive: FakeDrive,
+    config: Config,
+    secrets: MemorySecrets,
+}
+
+impl World {
+    fn new() -> World {
+        let t = Tmp::new();
+        let config = Config { remote: "gdrive:Offsite".into(), history_days: 30, ..Config::defaults(&t.home) };
+        World { t, drive: FakeDrive::default(), config, secrets: MemorySecrets::default() }
+    }
+    fn engine(&self) -> Engine<'_> {
+        Engine {
+            home: &self.t.home,
+            config: &self.config,
+            mirror: Box::new(GoogleDrive::new(&self.drive)),
+            progress: None,
+            store: &Rustic,
+            secrets: &self.secrets,
+        }
+    }
+    fn add(&self, name: &str, files: &[(&str, &str)], locked: bool) -> items::Item {
+        items::add(&self.t.home, &tree(&self.t.path.join(name), files), None, locked).unwrap()
+    }
+    fn sync(&self, item: &items::Item, stamp: &str) {
+        self.engine().sync_item(item, false, Some(stamp)).unwrap();
+    }
+    fn text(&self, path: &str) -> String {
+        String::from_utf8(self.drive.content(path)).unwrap()
+    }
+}
+
+/// Give a file new content and a newer time, so the next sync sees it.
+fn change(path: &std::path::Path, text: &str) {
+    fs::write(path, text).unwrap();
+    let later = SystemTime::now() + Duration::from_secs(5);
+    fs::File::options().write(true).open(path).unwrap().set_modified(later).unwrap();
+}
+
+#[test]
+fn listed_files_are_uploaded_under_the_item() {
+    let w = World::new();
+    let item = w.add("Docs", &[("a.txt", "1"), ("sub/b.txt", "2")], false);
+    w.sync(&item, "S");
+    assert_eq!(w.drive.file_paths(), vec!["Offsite/Docs/a.txt", "Offsite/Docs/sub/b.txt"]);
+    assert_eq!(w.text("Offsite/Docs/sub/b.txt"), "2");
+}
+
+#[test]
+fn replaced_and_removed_files_go_to_history() {
+    let w = World::new();
+    let item = w.add("Docs", &[("a.txt", "1"), ("sub/b.txt", "2")], false);
+    w.sync(&item, "S");
+    change(&w.t.path.join("Docs/a.txt"), "11");
+    fs::remove_file(w.t.path.join("Docs/sub/b.txt")).unwrap();
+    w.sync(&item, "T");
+    assert_eq!(w.drive.file_paths(), vec!["Offsite/.history/T/Docs/a.txt", "Offsite/.history/T/Docs/sub/b.txt", "Offsite/Docs/a.txt"]);
+    assert_eq!(w.text("Offsite/.history/T/Docs/a.txt"), "1");
+    assert_eq!(w.text("Offsite/Docs/a.txt"), "11");
+}
+
+#[test]
+fn a_locked_item_is_stored_as_rclone_would() {
+    let w = World::new();
+    w.secrets.0.borrow_mut().insert("folder:Private".into(), "pw".into());
+    let item = w.add("Private", &[("a.txt", "secret")], true);
+    w.sync(&item, "S");
+    let cipher = Cipher::new("pw").unwrap();
+    let stored = format!("Offsite/locked/Private/{}", cipher.encrypt_path("current/a.txt"));
+    assert_eq!(w.drive.file_paths(), vec![stored.clone()]);
+    let mut plain = String::new();
+    cipher.decrypter(Cursor::new(w.drive.content(&stored))).unwrap().read_to_string(&mut plain).unwrap();
+    assert_eq!(plain, "secret");
+
+    let dest = w.t.path.join("back");
+    w.engine().restore(&item, &dest).unwrap();
+    assert_eq!(fs::read_to_string(dest.join("a.txt")).unwrap(), "secret");
+}
+
+#[test]
+fn old_history_is_pruned() {
+    let w = World::new();
+    let item = w.add("Docs", &[("a.txt", "1")], false);
+    w.sync(&item, "S");
+    let old = (Utc::now() - chrono::Duration::days(40)).format(STAMP_FORMAT).to_string();
+    change(&w.t.path.join("Docs/a.txt"), "11");
+    w.sync(&item, &old);
+    assert!(!w.drive.paths().iter().any(|p| p.contains(&old)), "{:?}", w.drive.paths());
+    let recent = Utc::now().format(STAMP_FORMAT).to_string();
+    change(&w.t.path.join("Docs/a.txt"), "111");
+    w.sync(&item, &recent);
+    assert!(w.drive.file_paths().contains(&format!("Offsite/.history/{recent}/Docs/a.txt")), "{:?}", w.drive.file_paths());
+}
+
+#[test]
+fn the_oldest_of_two_same_named_folders_is_used() {
+    let w = World::new();
+    let first = w.drive.add_folder("root", "Offsite");
+    let second = w.drive.add_folder("root", "Offsite");
+    let item = w.add("Docs", &[("a.txt", "1")], false);
+    w.sync(&item, "S");
+    assert_eq!(w.drive.children(&first, None).unwrap().len(), 1, "Docs went into the oldest");
+    assert!(w.drive.children(&second, None).unwrap().is_empty());
+    assert_eq!(w.drive.children("root", Some("Offsite")).unwrap().len(), 2, "no third Offsite");
+}
+
+#[test]
+fn quotes_in_names_survive_a_second_run() {
+    let w = World::new();
+    let item = w.add("Docs", &[("it's.txt", "1")], false);
+    w.sync(&item, "S");
+    change(&w.t.path.join("Docs/it's.txt"), "22");
+    w.sync(&item, "T");
+    assert_eq!(w.drive.file_paths(), vec!["Offsite/.history/T/Docs/it's.txt", "Offsite/Docs/it's.txt"]);
+}
+
+#[test]
+fn a_restore_brings_back_contents_and_times() {
+    let w = World::new();
+    let item = w.add("Docs", &[("a.txt", "1"), ("sub/b.txt", "2")], false);
+    w.sync(&item, "S");
+    let dest = w.t.path.join("back");
+    w.engine().restore(&item, &dest).unwrap();
+    for rel in ["a.txt", "sub/b.txt"] {
+        assert_eq!(fs::read(dest.join(rel)).unwrap(), fs::read(w.t.path.join("Docs").join(rel)).unwrap());
+        let restored = fs::metadata(dest.join(rel)).unwrap().modified().unwrap();
+        let original = fs::metadata(w.t.path.join("Docs").join(rel)).unwrap().modified().unwrap();
+        let gap = restored.duration_since(original).unwrap_or_else(|e| e.duration());
+        assert!(gap < Duration::from_secs(1), "{rel}: {gap:?}");
+    }
+}
+
+#[test]
+fn progress_is_reported_at_most_once_a_second() {
+    let w = World::new();
+    let files: Vec<(String, String)> = (0..50).map(|i| (format!("f{i}.txt"), format!("{i}"))).collect();
+    let spec: Vec<(&str, &str)> = files.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    let source = tree(&w.t.path.join("Many"), &spec);
+    let names: Vec<String> = files.iter().map(|(a, _)| a.clone()).collect();
+    let mirror = GoogleDrive::new(&w.drive);
+    let seen = std::cell::RefCell::new(Vec::<Live>::new());
+    let start = Instant::now();
+    mirror
+        .copy_listed_watched(&source, "gdrive:Offsite/Many", &names, "gdrive:Offsite/.history/S/Many", &Env::new(), &|live: &Live| seen.borrow_mut().push(live.clone()))
+        .unwrap();
+    let calls = seen.borrow().len() as u64;
+    assert!(calls <= start.elapsed().as_secs() + 1, "{calls} reports");
+    assert_eq!(seen.borrow().last().unwrap().transfers, 50);
+}
+
+#[test]
+fn sign_in_needed_stops_the_upload_at_once() {
+    let w = World::new();
+    *w.drive.sign_in_needed.borrow_mut() = Some("revoked".into());
+    let item = w.add("Docs", &[("a.txt", "1"), ("b.txt", "2"), ("c.txt", "3")], false);
+    match w.engine().sync_item(&item, false, Some("S")) {
+        Err(Error::SignInNeeded(reason)) => assert_eq!(reason, "revoked"),
+        other => panic!("expected SignInNeeded, got {other:?}"),
+    }
+    assert_eq!(*w.drive.upload_calls.borrow(), 1);
+}
