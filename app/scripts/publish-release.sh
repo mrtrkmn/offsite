@@ -82,15 +82,16 @@ case "$VERSION" in
         ;;
 esac
 
-# GitHub can take a moment before "latest" points at the new release.
+# GitHub can take a few minutes before "latest" points at the new release
+# (about three for 0.3.0), so wait up to five.
 i=0
-while [ $i -lt 12 ]; do
+while [ $i -lt 30 ]; do
     if curl -fsL "$FEED_URL" -o "$T/live.xml" 2>/dev/null && [ "$(version_of "$T/live.xml" || true)" = "$NEW" ]; then
         echo "Published $TAG. The update feed offers build $NEW."
         exit 0
     fi
     i=$((i + 1))
-    sleep 5
+    sleep 10
 done
 echo "Published $TAG, but $FEED_URL does not offer build $NEW yet." >&2
 exit 1
