@@ -264,7 +264,7 @@ fn aes_block(cipher: &Aes256, data: &mut [u8], encrypt: bool) {
 
 fn eme(cipher: &Aes256, tweak: &[u8; 16], input: &[u8], encrypt: bool) -> Vec<u8> {
     let m = input.len() / 16;
-    assert!(m > 0 && input.len() % 16 == 0 && m <= 16 * 8, "EME takes 1 to 128 blocks");
+    assert!(m > 0 && input.len().is_multiple_of(16) && m <= 16 * 8, "EME takes 1 to 128 blocks");
     // L table: L0 = 2 * AES(K, 0), Li = 2 * L(i-1)
     let mut l = [0u8; 16];
     aes_block(cipher, &mut l, true);
