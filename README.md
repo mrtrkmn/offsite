@@ -182,8 +182,12 @@ separate Drive folder, "Offsite", and on drives in a folder named
 The two versions cannot run on the same Mac. To move to the App Store version,
 first turn off **Sync every hour, and when a drive is plugged in** in Offsite's
 settings (or run `offsite schedule remove`), then quit Offsite and move it to
-the Trash. Backups made by this version stay where they are and can still be
-restored with it. More on the [support page](https://offsite.mrturkmen.com/support/).
+the Trash. The App Store version cannot see this version's backups (Google
+shows it only the files it made), so its first backup uploads everything again
+and needs that much free Drive space a second time. Backups made by this
+version stay where they are: restore them with rclone, or with this version on
+a Mac where the App Store version is not installed. More on the
+[support page](https://offsite.mrturkmen.com/support/).
 
 ## Quick start
 
