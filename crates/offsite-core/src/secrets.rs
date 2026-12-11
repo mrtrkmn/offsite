@@ -6,8 +6,6 @@
 use crate::{bail, Error, Result};
 
 pub const SERVICE: &str = "offsite";
-/// The keychain service name before the rename to Offsite.
-pub const OLD_SERVICE: &str = "gi-backup";
 /// When set, this one password answers every request (machines without a keychain, tests).
 pub const ENV: &str = "OFFSITE_PASSWORD";
 
@@ -17,23 +15,6 @@ pub trait Secrets {
 }
 
 pub struct Keychain;
-
-/// Read `key` under `SERVICE`. When it is missing there but kept under
-/// `OLD_SERVICE`, the old entry answers and is saved under `SERVICE` for next
-/// time (if that save fails, the old entry keeps answering). `read` gives
-/// None for a missing or empty entry. The old entry is left in place.
-pub fn carried_over(
-    key: &str,
-    read: impl Fn(&str, &str) -> Result<Option<String>>,
-    write: impl Fn(&str, &str, &str) -> Result<()>,
-) -> Result<Option<String>> {
-    if let Some(value) = read(SERVICE, key)? {
-        return Ok(Some(value));
-    }
-    let Some(value) = read(OLD_SERVICE, key)? else { return Ok(None) };
-    let _ = write(SERVICE, key, &value);
-    Ok(Some(value))
-}
 
 fn keychain_read(service: &str, key: &str) -> Result<Option<String>> {
     let entry = keyring::Entry::new(service, key).map_err(|err| Error::msg(format!("The keychain cannot be used: {err}")))?;
@@ -55,7 +36,7 @@ impl Secrets for Keychain {
         if let Some(value) = std::env::var(ENV).ok().filter(|v| !v.is_empty()) {
             return Ok(value);
         }
-        match carried_over(key, keychain_read, keychain_write)? {
+        match keychain_read(SERVICE, key)? {
             Some(value) => Ok(value),
             None => bail!("No password is stored for '{key}'. Set it up again or set {ENV}."),
         }

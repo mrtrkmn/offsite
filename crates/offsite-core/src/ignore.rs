@@ -2,8 +2,6 @@
 //!
 //! Rules use `.gitignore` syntax. Precedence, highest first:
 //!   1. `.offsiteignore` files inside the folder, nearest to the file first
-//!      (a `.gibackupignore` left from before the rename still counts; the
-//!      new file's lines win where the two disagree)
 //!   2. the global ignore file
 //!   3. built-in defaults, and `target/` folders that are Rust build output
 //!      (they hold a `CACHEDIR.TAG` file or sit beside a `Cargo.toml`)
@@ -22,8 +20,6 @@ use serde::Serialize;
 use crate::{bail, Result};
 
 pub const IGNORE_FILE: &str = ".offsiteignore";
-/// The ignore file's name before the rename to Offsite.
-pub const OLD_IGNORE_FILE: &str = ".gibackupignore";
 
 /// Built-in rules: system clutter and folders that can be rebuilt. `.git/`
 /// is not among them: unpushed history cannot be rebuilt.
@@ -178,8 +174,7 @@ impl Walk<'_> {
 
     /// Take up the ignore file of a folder being entered, if it has one.
     fn enter(&mut self, dir: &Path) -> bool {
-        let mut lines = read_lines(&dir.join(OLD_IGNORE_FILE));
-        lines.extend(read_lines(&dir.join(IGNORE_FILE)));
+        let lines = read_lines(&dir.join(IGNORE_FILE));
         if !lines.is_empty() {
             self.nested.push(matcher(dir, &lines));
         }

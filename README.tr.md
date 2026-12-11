@@ -27,7 +27,9 @@ Ulaşılamayan bir hedef (internet yok, disk takılı değil) atlanır ve bir so
 çalıştırmada eksikler tamamlanır. Bu bir hata sayılmaz.
 
 <p align="center">
-  <img src="docs/screenshots/panel-light.png" alt="Menü çubuğu paneli" width="340">
+  <img src="docs/screenshots/panel-light-tr.png" alt="Menü çubuğu paneli" width="340">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/panel-progress-light-tr.png" alt="Yedekleme sırasında panel" width="340">
 </p>
 
 ## Durum

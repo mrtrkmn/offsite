@@ -10,9 +10,6 @@ use crate::{Error, Home, Result};
 
 pub const LABEL: &str = "io.github.offsite";
 pub const MOUNT_LABEL: &str = "io.github.offsite.mount";
-/// The agents' labels before the rename to Offsite. Installing replaces
-/// them; removing removes them too.
-pub const OLD_LABELS: [&str; 2] = ["io.github.gi-backup", "io.github.gi-backup.mount"];
 
 /// Where launchd agents of the signed-in user live.
 pub fn default_agents_dir() -> PathBuf {
@@ -61,10 +58,6 @@ fn files(dir: &Path) -> [PathBuf; 2] {
     [dir.join(format!("{LABEL}.plist")), dir.join(format!("{MOUNT_LABEL}.plist"))]
 }
 
-fn old_files(dir: &Path) -> [PathBuf; 2] {
-    OLD_LABELS.map(|label| dir.join(format!("{label}.plist")))
-}
-
 /// Stop and delete the agents at `paths` that exist. Returns whether any did.
 fn unload(runner: &dyn Runner, dir: &Path, paths: &[PathBuf]) -> Result<bool> {
     let mut any = false;
@@ -87,11 +80,9 @@ fn domain(dir: &Path) -> Result<String> {
     Ok(format!("gui/{}", std::fs::metadata(dir)?.uid()))
 }
 
-/// Write both agents into `dir` and hand them to launchd, after stopping
-/// and deleting the agents of the same job under the old name.
+/// Write both agents into `dir` and hand them to launchd.
 pub fn install(runner: &dyn Runner, dir: &Path, exe: &Path, config_path: &Path, home: &Home) -> Result<Vec<PathBuf>> {
     std::fs::create_dir_all(dir)?;
-    unload(runner, dir, &old_files(dir))?;
     let domain = domain(dir)?;
     let mut written = Vec::new();
     for (name, agent) in agents(exe, config_path, home) {
@@ -106,10 +97,7 @@ pub fn install(runner: &dyn Runner, dir: &Path, exe: &Path, config_path: &Path, 
     Ok(written)
 }
 
-/// Stop and delete the agents, under the new and the old name. Returns
-/// false if none was installed.
+/// Stop and delete the agents. Returns false if none was installed.
 pub fn remove(runner: &dyn Runner, dir: &Path) -> Result<bool> {
-    let new = unload(runner, dir, &files(dir))?;
-    let old = unload(runner, dir, &old_files(dir))?;
-    Ok(new || old)
+    unload(runner, dir, &files(dir))
 }

@@ -6,6 +6,14 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- The README screenshots show the current app; the Turkish README has
+  Turkish ones.
+
+### Removed
+- Carrying over settings, passwords, ignore files, scheduled jobs and drive
+  backups from the name the project had before 0.2.0.
+
 ## [0.3.0] - 2026-12-11
 
 ### Added

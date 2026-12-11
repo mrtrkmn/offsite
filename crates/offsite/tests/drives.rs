@@ -82,27 +82,6 @@ fn drive_add_creates_a_store_and_never_replaces_one() {
 }
 
 #[test]
-fn store_made_before_the_rename_is_used_in_place() {
-    let w = World::new();
-    // As a drive set up by gi-backup looks: its store in the folder `gi-backup`.
-    fs::rename(w.volume.join("offsite"), w.volume.join("gi-backup")).unwrap();
-    assert_eq!(w.ok(&["drive", "list", "--json"]).json()[0]["connected"], true);
-    let synced = w.ok(&["sync", "--json"]).json();
-    assert_eq!(synced[0]["drives"][0]["state"], "ok", "{synced}");
-    assert_eq!(w.ok(&["snapshots", "--json"]).json().as_array().unwrap().len(), 1);
-    assert_eq!(w.ok(&["drive", "check", "T7", "--json"]).json()["ok"], true);
-
-    // Set up again, the old store is adopted, never replaced or moved.
-    w.ok(&["drive", "remove", "T7"]);
-    let back = w.answer(&["drive", "add", w.volume.to_str().unwrap(), "--password-stdin", "--json"], &["drive pw\n"]);
-    assert_eq!(back.code, 0, "{}", back.err);
-    assert_eq!(back.json()["created"], false);
-    assert_eq!(w.ok(&["snapshots", "--json"]).json().as_array().unwrap().len(), 1);
-    assert!(!w.volume.join("offsite").exists(), "nothing else is made on the drive");
-    assert!(w.volume.join("gi-backup/config").is_file());
-}
-
-#[test]
 fn drive_add_refuses_a_place_that_is_not_there() {
     let w = World::new();
     let missing = w.t.path.join("Volumes/Nope");

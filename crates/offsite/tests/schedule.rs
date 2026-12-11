@@ -105,36 +105,6 @@ fn schedule_runs_hourly_and_when_a_drive_is_plugged_in() {
 }
 
 #[test]
-fn agents_from_before_the_rename_are_replaced_and_removed() {
-    let w = World::new();
-    let dir = support::agents_dir(&w.t.home);
-    let old = |dir: &std::path::Path| ["io.github.gi-backup.plist", "io.github.gi-backup.mount.plist"].map(|f| dir.join(f));
-    let plant = || {
-        fs::create_dir_all(&dir).unwrap();
-        for path in old(&dir) {
-            fs::write(path, "<plist/>").unwrap();
-        }
-    };
-
-    plant();
-    w.ok(&["schedule", "install"]);
-    assert!(old(&dir).iter().all(|p| !p.exists()), "the old agents are deleted");
-    let stopped: Vec<String> = w.run.commands(&["launchctl", "bootout"]).iter().map(|c| c.cmd[3].clone()).collect();
-    for path in old(&dir) {
-        assert!(stopped.contains(&path.to_string_lossy().into_owned()), "{path:?} stopped: {stopped:?}");
-    }
-    assert!(dir.join("io.github.offsite.plist").exists());
-
-    // Remove takes away both names; old ones alone also count as a schedule.
-    plant();
-    assert!(w.ok(&["schedule", "remove"]).out.contains("removed"));
-    assert!(fs::read_dir(&dir).unwrap().next().is_none());
-    plant();
-    assert!(w.ok(&["schedule", "remove"]).out.contains("removed"));
-    assert!(fs::read_dir(&dir).unwrap().next().is_none());
-}
-
-#[test]
 fn auto_syncs_every_destination() {
     let w = World::new();
     w.add_drive();

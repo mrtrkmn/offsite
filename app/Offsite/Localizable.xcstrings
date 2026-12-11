@@ -471,12 +471,12 @@
         }
       }
     },
-    "Choose the external drive. A folder named “offsite” is created on it (or an existing “gi-backup” store is used); nothing else on the drive is touched." : {
+    "Choose the external drive. A folder named “offsite” is created on it. Nothing else on the drive is touched." : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Harici diski seç. Diskte “offsite” adlı bir klasör açılır (varsa eski “gi-backup” deposu kullanılır). Diskteki başka hiçbir şeye dokunulmaz."
+            "value" : "Harici diski seç. Diskte “offsite” adlı bir klasör açılır. Diskteki başka hiçbir şeye dokunulmaz."
           }
         }
       }

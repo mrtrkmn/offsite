@@ -1,10 +1,9 @@
 //! External drives that hold a backup store.
 //!
 //! A drive is known by the place it appears when plugged in (for example
-//! `/Volumes/T7`); its store lives in the folder `offsite` on it, or in the
-//! folder `gi-backup` when a store made before the rename is already there
-//! (it is used in place, never moved). Nothing else on the drive is ever
-//! touched, and a store is only ever created by `add`.
+//! `/Volumes/T7`); its store lives in the folder `offsite` on it. Nothing
+//! else on the drive is ever touched, and a store is only ever created by
+//! `add`.
 
 use std::path::{Path, PathBuf};
 
@@ -16,20 +15,10 @@ use crate::store::Store;
 use crate::{bail, Error, Home, Result};
 
 pub const STORE_FOLDER: &str = "offsite";
-/// The store folder's name before the rename to Offsite.
-pub const OLD_STORE_FOLDER: &str = "gi-backup";
 
-/// The store's folder on the drive that appears at `volume`: `offsite`, unless
-/// only a store made under the old name is there. A store is recognised by its
-/// `config` file, as `store::Rustic::exists` does.
+/// The store's folder on the drive that appears at `volume`.
 pub fn store_folder(volume: &Path) -> PathBuf {
-    let new = volume.join(STORE_FOLDER);
-    let old = volume.join(OLD_STORE_FOLDER);
-    if !new.join("config").is_file() && old.join("config").is_file() {
-        old
-    } else {
-        new
-    }
+    volume.join(STORE_FOLDER)
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
