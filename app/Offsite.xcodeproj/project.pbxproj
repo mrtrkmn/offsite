@@ -204,7 +204,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = NO;
-				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Offsite;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
@@ -225,14 +225,15 @@
 		A10000000000000000000013 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "Apple Development: Created via API (L6MB33VB7F)";
+				CODE_SIGN_IDENTITY = "Developer ID Application";
+				OTHER_CODE_SIGN_FLAGS = "--timestamp";
 				CODE_SIGN_STYLE = Manual;
 				DEVELOPMENT_TEAM = 27V483ZGBX;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = NO;
-				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Offsite;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";

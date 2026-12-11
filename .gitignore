@@ -8,6 +8,7 @@ dist/
 /target/
 # Xcode
 app/build/
+app/build-signed/
 xcuserdata/
 .DS_Store
 app/Kit/.build/
