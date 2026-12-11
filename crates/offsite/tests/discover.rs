@@ -120,3 +120,86 @@ fn drive_series_are_listed_and_restored_without_local_items() {
     assert_eq!(out.code, 0, "{}", out.err);
     assert_eq!(fs::read_to_string(back.join("a.txt")).unwrap(), "one");
 }
+
+// --- carrying on with a restored folder under its old name
+
+use offsite_core::ignore::Files;
+use offsite_core::items::seed_manifest;
+use offsite_core::mirror::RemoteFile;
+
+/// What `rclone lsjson -R --files-only` prints for these files of `root`,
+/// with `wrong_size` reported one byte bigger.
+fn lsjson(root: &std::path::Path, rels: &[&str], wrong_size: Option<&str>) -> String {
+    let rows: Vec<serde_json::Value> = rels
+        .iter()
+        .map(|rel| {
+            let meta = fs::metadata(root.join(rel)).unwrap();
+            let time: chrono::DateTime<chrono::Utc> = meta.modified().unwrap().into();
+            let size = meta.len() + u64::from(wrong_size == Some(*rel));
+            serde_json::json!({"Path": rel, "Name": rel.rsplit('/').next().unwrap(), "Size": size, "ModTime": time.to_rfc3339_opts(chrono::SecondsFormat::Millis, true), "IsDir": false})
+        })
+        .collect();
+    serde_json::to_string(&rows).unwrap()
+}
+
+#[test]
+fn seed_keeps_only_files_that_match() {
+    let local: Files = [("same.txt", (3, 10_000_000_000)), ("bigger.txt", (4, 10_000_000_000)), ("later.txt", (3, 10_000_000_000)), ("only_here.txt", (3, 10_000_000_000))]
+        .into_iter()
+        .map(|(rel, v)| (rel.to_string(), v))
+        .collect();
+    let remote = vec![
+        RemoteFile { rel: "same.txt".into(), size: 3, mtime_ns: 10_400_000_000 },
+        RemoteFile { rel: "bigger.txt".into(), size: 3, mtime_ns: 10_000_000_000 },
+        RemoteFile { rel: "later.txt".into(), size: 3, mtime_ns: 12_000_000_000 },
+    ];
+    let seeded = seed_manifest(&local, &remote);
+    assert_eq!(seeded.keys().collect::<Vec<_>>(), vec!["same.txt"]);
+    assert_eq!(seeded["same.txt"], (3, 10_000_000_000), "the local values are kept");
+}
+
+fn restored(w: &World) -> PathBuf {
+    w.run.on(&["rclone", "about"], 0, r#"{"total":100,"used":10,"free":90}"#);
+    w.run.on(&["rclone", "obscure"], 0, "OBSCURED\n");
+    tree(&w.t.path.join("Restored/Docs"), &[("a.txt", "one"), ("sub/b.txt", "two")])
+}
+
+#[test]
+fn a_restored_folder_continues_without_uploading_again() {
+    let w = World::new();
+    let docs = restored(&w);
+    w.run.on(&["rclone", "lsjson", "g:macOS/Docs"], 0, &lsjson(&docs, &["a.txt", "sub/b.txt"], None));
+    let added = w.go(&["folder", "add", docs.to_str().unwrap(), "--name", "Docs", "--json"], &[]);
+    assert_eq!(added.code, 0, "{}", added.err);
+    assert_eq!(added.json()["adopted"], 2);
+    let synced = w.go(&["sync", "--json"], &[]);
+    assert_eq!(synced.code, 0, "{}", synced.err);
+    assert!(w.run.commands(&["rclone", "copy"]).is_empty(), "nothing is uploaded again");
+    assert!(w.run.commands(&["rclone", "move"]).is_empty(), "nothing goes to history");
+}
+
+#[test]
+fn a_changed_file_in_an_adopted_folder_is_uploaded() {
+    let w = World::new();
+    let docs = restored(&w);
+    w.run.on(&["rclone", "lsjson", "g:macOS/Docs"], 0, &lsjson(&docs, &["a.txt", "sub/b.txt"], Some("a.txt")));
+    let added = w.go(&["folder", "add", docs.to_str().unwrap(), "--name", "Docs", "--json"], &[]);
+    assert_eq!(added.json()["adopted"], 1);
+    assert_eq!(w.go(&["sync", "--json"], &[]).code, 0);
+    let copies = w.run.commands(&["rclone", "copy"]);
+    assert_eq!(copies.len(), 1);
+    assert_eq!(copies[0].listed, vec!["a.txt".to_string()]);
+    assert_eq!(copies[0].after("--backup-dir").split('/').next(), Some("g:macOS"), "the old copy goes to history");
+}
+
+#[test]
+fn a_locked_restored_folder_continues_too() {
+    let w = World::new();
+    let private = restored(&w);
+    w.run.on(&["rclone", "lsjson", "offsitelock:current"], 0, &lsjson(&private, &["a.txt", "sub/b.txt"], None));
+    let added = w.go(&["folder", "add", private.to_str().unwrap(), "--name", "Private", "--lock", "--password-stdin", "--json"], &["pw\n"]);
+    assert_eq!(added.code, 0, "{}", added.err);
+    assert_eq!(added.json()["adopted"], 2);
+    let listing = &w.run.commands(&["rclone", "lsjson"])[0];
+    assert!(listing.env.iter().any(|(k, v)| k == "RCLONE_CONFIG_OFFSITELOCK_REMOTE" && v == "g:macOS/locked/Private"), "{:?}", listing.env);
+}

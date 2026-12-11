@@ -574,16 +574,18 @@ impl App<'_, '_> {
                 }
                 let password = if lock { Some(self.new_password(password_stdin, "the files in this item")?) } else { None };
                 // Look first, register after: an interrupted look leaves nothing behind.
-                let preview = items::plan(&home, &item)?.plan;
+                let planned = items::plan(&home, &item)?;
+                let (preview, local) = (planned.plan, planned.files);
                 let until = chrono::Utc::now() + chrono::Duration::minutes(items::HOLD_MINUTES);
                 item.hold_until = until.format("%Y-%m-%dT%H:%M:%S+00:00").to_string();
                 items::register(&home, &item)?;
-                if let Some(password) = password {
-                    if let Err(err) = self.ctx.secrets.store(&format!("folder:{}", item.name), &password) {
+                if let Some(password) = &password {
+                    if let Err(err) = self.ctx.secrets.store(&format!("folder:{}", item.name), password) {
                         items::remove(&home, &item.name)?;
                         return Err(err);
                     }
                 }
+                let adopted = self.adopt(&item, &local, password.as_deref());
                 let text = format!(
                     "added '{}'{}: {} files, {}, {} ignored\n\
                      scheduled backups leave it alone until 'offsite sync' has run or until {} \
@@ -596,7 +598,8 @@ impl App<'_, '_> {
                     until.with_timezone(&chrono::Local).format("%H:%M"),
                     shell_word(&item.name)
                 );
-                self.emit(json!({"item": item, "preview": preview}), text);
+                let text = if adopted > 0 { format!("{text}\n{adopted} files are already on Google Drive and are not uploaded again") } else { text };
+                self.emit(json!({"item": item, "preview": preview, "adopted": adopted}), text);
             }
             FolderCommand::Preview { name, fast } => {
                 let all = items::load(&home)?;
@@ -1127,6 +1130,30 @@ impl App<'_, '_> {
             None
         };
         self.engine(config).restore_found(name, password.as_deref(), dest)
+    }
+
+    /// When Google Drive already holds a backup under this item's name (a
+    /// folder restored on a new Mac), record the files it already has as
+    /// backed up. Returns how many; nothing is ever lost by finding none.
+    fn adopt(&self, item: &items::Item, local: &offsite_core::ignore::Files, password: Option<&str>) -> usize {
+        let Ok(config) = self.config() else { return 0 };
+        if !self.mirror_present() {
+            return 0;
+        }
+        let mirror = self.mirror(&config);
+        let (at, env) = match password {
+            Some(password) => match mirror.crypt_env(&offsite_core::mirror::join(&config.remote, &["locked", &item.name]), password) {
+                Ok(env) => (format!("{}:current", offsite_core::mirror::LOCK_REMOTE), env),
+                Err(_) => return 0,
+            },
+            None => (offsite_core::mirror::join(&config.remote, &[&item.name]), Vec::new()),
+        };
+        let Ok(Some(remote)) = mirror.list_files(&at, &env) else { return 0 };
+        let seeded = items::seed_manifest(local, &remote);
+        if seeded.is_empty() || items::save_manifest(&self.ctx.home, &item.name, &seeded).is_err() {
+            return 0;
+        }
+        seeded.len()
     }
 
     fn discover(&mut self) -> Result<i32> {

@@ -30,6 +30,8 @@ impl World {
         let w = World { t, run, secrets: MemorySecrets::default(), config_path, docs };
         w.ok(&["folder", "add", w.docs.to_str().unwrap()]);
         w.release();
+        // Adding looks on Drive for a backup to carry on; the tests are about what comes after.
+        w.run.clear();
         w
     }
     /// End the wait of every newly added item, as if 10 minutes had passed.

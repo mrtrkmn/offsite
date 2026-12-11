@@ -298,3 +298,15 @@ pub fn plan(home: &Home, item: &Item) -> Result<Planned> {
     };
     Ok(Planned { plan, files: scan.files, previous })
 }
+
+/// The local files that a copy on Google Drive already holds: same path, same
+/// size, times less than a second apart. Recorded as backed up, they are not
+/// uploaded again when a restored folder carries on under its old name.
+pub fn seed_manifest(local: &Files, remote: &[crate::mirror::RemoteFile]) -> Files {
+    let there: std::collections::HashMap<&str, &crate::mirror::RemoteFile> = remote.iter().map(|f| (f.rel.as_str(), f)).collect();
+    local
+        .iter()
+        .filter(|(rel, (size, mtime))| there.get(rel.as_str()).is_some_and(|r| r.size == *size && (r.mtime_ns - mtime).abs() < 1_000_000_000))
+        .map(|(rel, value)| (rel.clone(), *value))
+        .collect()
+}
