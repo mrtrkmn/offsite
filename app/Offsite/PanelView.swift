@@ -43,6 +43,11 @@ struct PanelView: View {
             rule
             PlainRow(symbol: "plus", title: "Add Folder or File…") { Prompts.addFolder(model) }
             PlainRow(symbol: "line.3.horizontal.decrease", title: "Ignore Rules…") { Prompts.openIgnoreRules(model) }
+            #if canImport(Sparkle)
+            if Updates.isActive {
+                PlainRow(symbol: "arrow.down.circle", title: "Check for Updates…") { Updates.shared.check() }
+            }
+            #endif
             PlainRow(symbol: "gearshape", title: "Settings…") { settings() }
             PlainRow(symbol: "power", title: "Quit Offsite") { NSApp.terminate(nil) }
                 .padding(.bottom, 6)

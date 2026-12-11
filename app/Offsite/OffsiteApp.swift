@@ -49,6 +49,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if Snapshot.handle(CommandLine.arguments) {
             return
         }
+        #if canImport(Sparkle)
+        _ = Updates.shared
+        #endif
         Task { await appModel.refresh() }
         // For checking the hover preview without a pointer: `--preview-file PATH`.
         if let at = CommandLine.arguments.firstIndex(of: "--preview-file"), CommandLine.arguments.count > at + 1 {

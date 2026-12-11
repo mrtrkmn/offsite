@@ -83,7 +83,7 @@ Menü çubuğu uygulaması için:
 
 ```bash
 xcodebuild -project app/Offsite.xcodeproj -scheme Offsite -configuration Release -derivedDataPath app/build \
-  CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= OTHER_CODE_SIGN_FLAGS= build
+  CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= OTHER_CODE_SIGN_FLAGS= ENABLE_HARDENED_RUNTIME=NO build
 ```
 
 Uygulama `app/build/Build/Products/Release/Offsite.app` yolunda oluşur. Onu

@@ -76,6 +76,11 @@ private struct GeneralSettings: View {
                     }
                 Toggle("Notify me when a sync fails or nothing has synced for a week", isOn: $notifyProblems)
             }
+            #if canImport(Sparkle)
+            if Updates.isActive {
+                UpdateSettings()
+            }
+            #endif
             ActivityLine()
         }
         .formStyle(.grouped)
@@ -83,6 +88,25 @@ private struct GeneralSettings: View {
         .onChange(of: model.status?.driveFolder) { _, new in if folder.isEmpty { folder = new ?? "" } }
     }
 }
+
+#if canImport(Sparkle)
+private struct UpdateSettings: View {
+    @ObservedObject private var updates = Updates.shared
+
+    var body: some View {
+        Section {
+            Toggle("Check for updates every day", isOn: $updates.automaticallyChecks)
+            Button("Check Now") { updates.check() }
+                .disabled(!updates.canCheck)
+            Text("Offsite asks before it installs an update.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        } header: {
+            Text("Updates")
+        }
+    }
+}
+#endif
 
 private struct DriveSettings: View {
     @EnvironmentObject private var model: AppModel
