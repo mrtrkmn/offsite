@@ -13,7 +13,8 @@ exec python3 -I - <<'PY'
 import os, re, sys
 
 roots = ["crates/offsite/src", "crates/offsite-core/src", "app/Offsite", "app/Kit/Sources"]
-files = ["app/Offsite-Info.plist", "app/OffsiteAppStore/Info.plist"]
+# The App Store Info.plist is not on every branch.
+files = [f for f in ("app/Offsite-Info.plist", "app/OffsiteAppStore/Info.plist") if os.path.isfile(f)]
 for root in roots:
     for top, _, names in os.walk(root):
         for name in names:
