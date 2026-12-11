@@ -9,6 +9,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::fs;
+use std::io::Read;
 use std::path::Path;
 use std::rc::Rc;
 use std::time::{Duration, Instant, SystemTime};
@@ -22,6 +23,10 @@ use crate::mirror::{Mirror, RemoteFile, Space, LOCK_PASSWORD, LOCK_REMOTE, LOCK_
 use crate::progress::Live;
 use crate::runner::Env;
 use crate::{bail, Error, Result};
+
+/// After this many files in a row fail because Drive cannot be reached, the
+/// item stops; the next run picks up where it is.
+const UNREACHABLE_IN_A_ROW: u32 = 3;
 
 pub struct GoogleDrive<A: DriveApi> {
     api: A,
@@ -107,7 +112,13 @@ impl<A: DriveApi> GoogleDrive<A> {
                 parent = id.clone();
                 continue;
             }
-            let found = self.api.children(&parent, Some(&segments[i]))?.into_iter().filter(|f| f.folder).min_by_key(|f| (f.created, f.id.clone()));
+            // Drive matches names without regard to case; only the exact name counts.
+            let found = self
+                .api
+                .children(&parent, Some(&segments[i]))?
+                .into_iter()
+                .filter(|f| f.folder && f.name == segments[i])
+                .min_by_key(|f| (f.created, f.id.clone()));
             let id = match found {
                 Some(folder) => folder.id,
                 None if create => self.api.create_folder(&parent, &segments[i])?.id,
@@ -129,30 +140,45 @@ impl<A: DriveApi> GoogleDrive<A> {
     }
 
     fn files_named(&self, parent: &str, name: &str) -> Result<Vec<DriveFile>> {
-        Ok(self.api.children(parent, Some(name))?.into_iter().filter(|f| !f.folder).collect())
+        Ok(self.api.children(parent, Some(name))?.into_iter().filter(|f| !f.folder && f.name == name).collect())
     }
 
     /// One file of `copy_listed`: what it replaces goes to history first.
+    /// A copy already on Drive with the same size and time is left as it is
+    /// (an earlier run sent it before stopping), as rclone does.
     fn upload_one(&self, source: &Path, rel: &str, to: &Place, history: &Place, sent: &mut dyn FnMut(u64)) -> Result<u64> {
         let names = to.names(rel);
         let (dirs, name) = split(&names);
         let parent = self.made_folder(&to.with(dirs))?;
+        let path = source.join(rel);
+        let meta = fs::metadata(&path)?;
+        let modified: DateTime<Utc> = meta.modified()?.into();
+        let len = meta.len();
+        let stored_len = if to.cipher.is_some() { sealed_size(len) } else { len };
         let replaced = self.files_named(&parent, name)?;
+        if let [same] = replaced.as_slice() {
+            let close = same.modified.is_some_and(|t| (t - modified).num_milliseconds().abs() < 1000);
+            if same.size == stored_len && close {
+                sent(stored_len);
+                return Ok(len);
+            }
+        }
         if !replaced.is_empty() {
             let keep = self.made_folder(&history.with(dirs))?;
             for file in replaced {
                 self.api.reparent(&file.id, &parent, &keep, None)?;
             }
         }
-        let path = source.join(rel);
-        let meta = fs::metadata(&path)?;
-        let modified: DateTime<Utc> = meta.modified()?.into();
-        let file = fs::File::open(&path)?;
+        let file = fs::File::open(&path)?.take(len);
         match &to.cipher {
-            Some(cipher) => self.api.upload(&parent, name, sealed_size(meta.len()), modified, &mut cipher.encrypter(file), sent)?,
-            None => self.api.upload(&parent, name, meta.len(), modified, &mut { file }, sent)?,
+            Some(cipher) => self.api.upload(&parent, name, stored_len, modified, &mut cipher.encrypter(file), sent)?,
+            None => self.api.upload(&parent, name, len, modified, &mut { file }, sent)?,
         };
-        Ok(meta.len())
+        let after = fs::metadata(&path)?;
+        if after.len() != len || after.modified()? != meta.modified()? {
+            crate::bail!("it changed while it was being uploaded; it is sent again next time");
+        }
+        Ok(len)
     }
 
     fn copy(&self, source: &Path, to: &str, files: &[String], history: &str, env: &Env, watch: Option<&dyn Fn(&Live)>) -> Result<()> {
@@ -167,7 +193,7 @@ impl<A: DriveApi> GoogleDrive<A> {
                 }
             }
         };
-        let mut failures = Vec::new();
+        let (mut failures, mut unreachable) = (Vec::new(), 0);
         for rel in files {
             let before = live.borrow().bytes;
             live.borrow_mut().transferring = vec![rel.clone()];
@@ -176,11 +202,19 @@ impl<A: DriveApi> GoogleDrive<A> {
                 report();
             };
             match self.upload_one(source, rel, &to, &history, &mut sent) {
-                Ok(_) => live.borrow_mut().transfers += 1,
+                Ok(_) => {
+                    live.borrow_mut().transfers += 1;
+                    unreachable = 0;
+                }
                 Err(Error::SignInNeeded(reason)) => return Err(Error::SignInNeeded(reason)),
                 Err(err) => {
                     live.borrow_mut().errors += 1;
-                    failures.push(format!("{rel}: {err}"));
+                    let text = err.to_string();
+                    unreachable = if text.starts_with("Google Drive cannot be reached") { unreachable + 1 } else { 0 };
+                    failures.push(format!("{rel}: {text}"));
+                    if unreachable >= UNREACHABLE_IN_A_ROW {
+                        bail!("{text} ({unreachable} files in a row failed; the rest waits for the next run)");
+                    }
                 }
             }
             report();
@@ -195,39 +229,64 @@ impl<A: DriveApi> GoogleDrive<A> {
         Ok(())
     }
 
-    fn download_tree(&self, folder: &str, dest: &Path, cipher: &Option<Rc<Cipher>>) -> Result<()> {
-        fs::create_dir_all(dest)?;
-        for file in self.api.children(folder, None)? {
+    /// Download everything under `folder` into `dest`. A file that cannot be
+    /// restored is noted in `failures` and the rest goes on; nothing half
+    /// written is left behind.
+    fn download_tree(&self, folder: &str, dest: &Path, cipher: &Option<Rc<Cipher>>, failures: &mut Vec<String>) {
+        if let Err(err) = fs::create_dir_all(dest) {
+            failures.push(format!("{}: {err}", dest.display()));
+            return;
+        }
+        let children = match self.api.children(folder, None) {
+            Ok(children) => children,
+            Err(err) => {
+                failures.push(format!("{}: {err}", dest.display()));
+                return;
+            }
+        };
+        for file in children {
             let name = match cipher {
-                Some(cipher) => cipher.decrypt_name(&file.name)?,
+                Some(cipher) => match cipher.decrypt_name(&file.name) {
+                    Ok(name) => name,
+                    Err(err) => {
+                        failures.push(format!("{}: {err}", file.name));
+                        continue;
+                    }
+                },
                 None => file.name.clone(),
             };
             if name.is_empty() || name == "." || name == ".." || name.contains('/') {
-                bail!("Google Drive holds a file named '{name}', which cannot be restored safely.");
+                failures.push(format!("'{name}': a name that cannot be restored safely"));
+                continue;
             }
             let target = dest.join(&name);
             if file.folder {
-                self.download_tree(&file.id, &target, cipher)?;
+                self.download_tree(&file.id, &target, cipher, failures);
                 continue;
             }
-            let part = dest.join(format!(".{name}.offsite-part"));
-            {
-                let mut out = fs::File::create(&part)?;
-                self.api.download(&file.id, &mut out)?;
-            }
-            match cipher {
-                Some(cipher) => {
-                    let mut plain = cipher.decrypter(fs::File::open(&part)?)?;
-                    let mut out = fs::File::create(&target)?;
-                    std::io::copy(&mut plain, &mut out)?;
-                    fs::remove_file(&part)?;
-                }
-                None => fs::rename(&part, &target)?,
-            }
-            if let Some(modified) = file.modified {
-                fs::File::options().write(true).open(&target)?.set_modified(SystemTime::from(modified))?;
+            if let Err(err) = self.download_one(&file, dest, &target, cipher) {
+                failures.push(format!("{}: {err}", target.display()));
             }
         }
+    }
+
+    /// One file, through temporary files in `dest` that never outlive the call.
+    fn download_one(&self, file: &DriveFile, dest: &Path, target: &Path, cipher: &Option<Rc<Cipher>>) -> Result<()> {
+        let sealed = tempfile::NamedTempFile::with_prefix_in(".offsite-part-", dest)?;
+        self.api.download(&file.id, &mut sealed.as_file())?;
+        let plain = match cipher {
+            Some(cipher) => {
+                let plain = tempfile::NamedTempFile::with_prefix_in(".offsite-part-", dest)?;
+                let mut reader = cipher.decrypter(fs::File::open(sealed.path())?)?;
+                std::io::copy(&mut reader, &mut plain.as_file())?;
+                plain
+            }
+            None => sealed,
+        };
+        if let Some(modified) = file.modified {
+            plain.as_file().set_modified(SystemTime::from(modified))?;
+        }
+        plain.persist(target).map_err(|err| Error::msg(err.to_string()))?;
         Ok(())
     }
 
@@ -308,7 +367,12 @@ impl<A: DriveApi> Mirror for GoogleDrive<A> {
         let Some(root) = self.folder(&place.segments, false)? else {
             bail!("Nothing is on Google Drive at {from}.");
         };
-        self.download_tree(&root, Path::new(to), &place.cipher)
+        let mut failures = Vec::new();
+        self.download_tree(&root, Path::new(to), &place.cipher, &mut failures);
+        if let Some(first) = failures.first() {
+            bail!("{} files could not be restored. First: {first}", failures.len());
+        }
+        Ok(())
     }
 
     fn sync_dir(&self, _source: &Path, _to: &str, _history: Option<&str>) -> Result<()> {
@@ -374,7 +438,7 @@ impl<A: DriveApi> Mirror for GoogleDrive<A> {
 
     fn exists(&self, at: &str) -> bool {
         match self.parent_and_name(at, false) {
-            Ok(Some((parent, name))) => self.api.children(&parent, Some(&name)).map(|found| !found.is_empty()).unwrap_or(false),
+            Ok(Some((parent, name))) => self.api.children(&parent, Some(&name)).map(|found| found.iter().any(|f| f.name == name)).unwrap_or(false),
             _ => false,
         }
     }

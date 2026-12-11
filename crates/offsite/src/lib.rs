@@ -1107,6 +1107,12 @@ impl App<'_, '_> {
     fn restore_found(&mut self, config: &Config, name: &str, dest: &std::path::Path, password_stdin: bool) -> Result<()> {
         let (unlocked, locked) = {
             let mirror = self.mirror(config);
+            if mirror.space(&config.remote_name()).is_none() {
+                if let Some(reason) = mirror.sign_in_needed() {
+                    return Err(offsite_core::Error::SignInNeeded(reason));
+                }
+                bail!("Google Drive cannot be reached right now. Try again when this Mac is online.");
+            }
             let none = Vec::new();
             let unlocked = mirror.list_dirs(&config.remote, &none).unwrap_or_default().iter().any(|n| n == name);
             let locked = !unlocked

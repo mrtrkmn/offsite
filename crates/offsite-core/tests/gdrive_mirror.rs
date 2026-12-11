@@ -185,3 +185,72 @@ fn sign_in_needed_stops_the_upload_at_once() {
     }
     assert_eq!(*w.drive.upload_calls.borrow(), 1);
 }
+
+// --- what the whole-branch review found
+
+#[test]
+fn a_run_after_a_failed_one_uploads_only_what_is_missing() {
+    let w = World::new();
+    let files: Vec<(String, String)> = (0..5).map(|i| (format!("f{i}.txt"), format!("content {i}"))).collect();
+    let spec: Vec<(&str, &str)> = files.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    let item = w.add("Docs", &spec, false);
+    w.drive.fail_uploads.borrow_mut().insert("f2.txt".into(), "f2 cannot be read".into());
+    assert!(w.engine().sync_item(&item, false, Some("S")).is_err());
+    assert_eq!(*w.drive.uploads.borrow(), 4);
+    w.drive.fail_uploads.borrow_mut().clear();
+    w.sync(&item, "T");
+    assert_eq!(*w.drive.uploads.borrow(), 5, "only the missing file goes up");
+    assert!(!w.drive.paths().iter().any(|p| p.contains(".history")), "{:?}", w.drive.paths());
+}
+
+#[test]
+fn a_case_only_rename_keeps_the_current_copy() {
+    let w = World::new();
+    let item = w.add("Docs", &[("report.txt", "r")], false);
+    w.sync(&item, "S");
+    fs::rename(w.t.path.join("Docs/report.txt"), w.t.path.join("Docs/Report.txt")).unwrap();
+    w.sync(&item, "T");
+    assert_eq!(w.drive.file_paths(), vec!["Offsite/.history/T/Docs/report.txt", "Offsite/Docs/Report.txt"]);
+    assert_eq!(w.text("Offsite/Docs/Report.txt"), "r");
+}
+
+#[test]
+fn a_file_that_changes_while_uploading_is_not_counted_as_done() {
+    let w = World::new();
+    let item = w.add("Docs", &[("a.txt", "first")], false);
+    let path = w.t.path.join("Docs/a.txt");
+    let changing = path.clone();
+    *w.drive.before_upload.borrow_mut() = Some(Box::new(move |_| change(&changing, "second, and longer")));
+    let err = w.engine().sync_item(&item, false, Some("S")).unwrap_err().to_string();
+    assert!(err.contains("changed while"), "{err}");
+    *w.drive.before_upload.borrow_mut() = None;
+    w.sync(&item, "T");
+    assert_eq!(w.text("Offsite/Docs/a.txt"), "second, and longer");
+}
+
+#[test]
+fn a_restore_goes_past_a_bad_file_and_leaves_no_debris() {
+    let w = World::new();
+    let item = w.add("Docs", &[("a.txt", "1"), ("b.txt", "2"), ("c.txt", "3")], false);
+    w.sync(&item, "S");
+    w.drive.fail_downloads.borrow_mut().insert("b.txt".into());
+    let dest = w.t.path.join("back");
+    let err = w.engine().restore(&item, &dest).unwrap_err().to_string();
+    assert!(err.contains("1 files could not be restored") && err.contains("b.txt"), "{err}");
+    assert_eq!(fs::read_to_string(dest.join("a.txt")).unwrap(), "1");
+    assert_eq!(fs::read_to_string(dest.join("c.txt")).unwrap(), "3");
+    let left: Vec<String> = fs::read_dir(&dest).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+    assert!(!left.iter().any(|n| n.contains("offsite-part") || n == "b.txt"), "{left:?}");
+}
+
+#[test]
+fn an_outage_ends_the_item_after_a_few_files() {
+    let w = World::new();
+    let files: Vec<(String, String)> = (0..20).map(|i| (format!("f{i}.txt"), format!("{i}"))).collect();
+    let spec: Vec<(&str, &str)> = files.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    let item = w.add("Docs", &spec, false);
+    w.drive.fail_uploads.borrow_mut().insert("*".into(), "Google Drive cannot be reached: offline".into());
+    let err = w.engine().sync_item(&item, false, Some("S")).unwrap_err().to_string();
+    assert!(err.contains("cannot be reached"), "{err}");
+    assert_eq!(*w.drive.upload_calls.borrow(), 3, "it gives up after three files in a row");
+}

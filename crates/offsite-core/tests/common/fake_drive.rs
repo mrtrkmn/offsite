@@ -1,12 +1,15 @@
 //! Google Drive in memory, for tests of everything above the HTTP client.
 
 use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
 use std::io::{Read, Write};
 
 use chrono::{DateTime, Duration, TimeZone, Utc};
 use offsite_core::gdrive::api::{DriveApi, DriveFile};
 use offsite_core::mirror::Space;
 use offsite_core::{Error, Result};
+
+type Hook = Box<dyn Fn(&str)>;
 
 #[derive(Clone)]
 struct Entry {
@@ -27,6 +30,12 @@ pub struct FakeDrive {
     pub upload_calls: RefCell<u64>,
     /// When set, Drive cannot be reached (the space check fails).
     pub unreachable: RefCell<bool>,
+    /// Uploads of files with these names fail with the message given ("*" for every file).
+    pub fail_uploads: RefCell<HashMap<String, String>>,
+    /// Downloads of files with these names fail.
+    pub fail_downloads: RefCell<HashSet<String>>,
+    /// Runs before an upload reads its body, with the file's name.
+    pub before_upload: RefCell<Option<Hook>>,
 }
 
 impl FakeDrive {
@@ -104,7 +113,7 @@ impl DriveApi for FakeDrive {
             .entries
             .borrow()
             .iter()
-            .filter(|e| e.parent == parent && !e.trashed && name.is_none_or(|n| e.file.name == n))
+            .filter(|e| e.parent == parent && !e.trashed && name.is_none_or(|n| e.file.name.to_lowercase() == n.to_lowercase()))
             .map(|e| e.file.clone())
             .collect())
     }
@@ -121,9 +130,21 @@ impl DriveApi for FakeDrive {
         if let Some(reason) = self.sign_in_needed.borrow().clone() {
             return Err(Error::SignInNeeded(reason));
         }
+        let failure = {
+            let fails = self.fail_uploads.borrow();
+            fails.get(name).or_else(|| fails.get("*")).cloned()
+        };
+        if let Some(message) = failure {
+            return Err(Error::msg(message));
+        }
+        if let Some(hook) = self.before_upload.borrow().as_ref() {
+            hook(name);
+        }
         let mut data = Vec::new();
         body.read_to_end(&mut data)?;
-        assert_eq!(data.len() as u64, len, "the length given for {name}");
+        if data.len() as u64 != len {
+            return Err(Error::msg(format!("{name}: {} bytes came instead of {len}", data.len())));
+        }
         sent(len);
         *self.uploads.borrow_mut() += 1;
         let (id, created) = self.new_id();
@@ -144,7 +165,15 @@ impl DriveApi for FakeDrive {
     }
 
     fn download(&self, id: &str, out: &mut dyn Write) -> Result<u64> {
-        let data = self.entries.borrow().iter().find(|e| e.file.id == id).expect("known id").data.clone();
+        let (name, data) = {
+            let entries = self.entries.borrow();
+            let e = entries.iter().find(|e| e.file.id == id).expect("known id");
+            (e.file.name.clone(), e.data.clone())
+        };
+        if self.fail_downloads.borrow().contains(&name) {
+            out.write_all(&data[..data.len() / 2])?;
+            return Err(Error::msg("Google Drive cannot be reached: the download broke off"));
+        }
         out.write_all(&data)?;
         Ok(data.len() as u64)
     }

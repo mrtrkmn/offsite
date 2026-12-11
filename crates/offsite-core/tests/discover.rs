@@ -116,3 +116,11 @@ fn remote_files_are_listed_with_plain_names_sizes_and_times() {
     assert_eq!(locked.iter().map(|f| (f.rel.as_str(), f.size)).collect::<Vec<_>>(), vec![("s.txt", 6)]);
     assert_eq!(mirror.list_files("gdrive:Offsite/Nope", &Vec::new()).unwrap(), None);
 }
+
+#[test]
+fn a_wrong_password_is_named_as_such() {
+    let w = World::new();
+    w.backed_up();
+    let err = w.engine().restore_found("Private", Some("wrong"), &w.t.path.join("back/Wrong")).unwrap_err().to_string();
+    assert!(err.contains("password"), "{err}");
+}

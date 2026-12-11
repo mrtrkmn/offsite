@@ -245,3 +245,22 @@ fn small_files_are_one_request() {
     assert!(body.contains(r#""modifiedTime":"2026-12-11T10:00:00"#), "{body}");
     assert!(body.contains(r#""parents":["parent"]"#), "{body}");
 }
+
+#[test]
+fn a_long_retry_after_is_capped() {
+    let mut lists = 0;
+    let stub = Stub::start(Box::new(move |s, _| {
+        if s.url.starts_with("/token") {
+            return token();
+        }
+        lists += 1;
+        if lists == 1 {
+            Reply::Answer(503, vec![("Retry-After", "3600".into())], "busy".into())
+        } else {
+            json(200, EMPTY_LIST)
+        }
+    }));
+    let waits = slept();
+    stub.drive(waits.clone()).children("root", None).unwrap();
+    assert_eq!(*waits.lock().unwrap(), vec![Duration::from_secs(60)]);
+}

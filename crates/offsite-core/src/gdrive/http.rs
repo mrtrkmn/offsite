@@ -26,6 +26,8 @@ const ATTEMPTS: u32 = 5;
 const SIMPLE_LIMIT: u64 = 5 * 1024 * 1024;
 const CHUNK: u64 = 8 * 1024 * 1024;
 const FIELDS: &str = "id,name,mimeType,size,modifiedTime,createdTime";
+/// The longest wait a `Retry-After` can ask for, in seconds.
+const MAX_WAIT: u64 = 60;
 
 pub struct HttpDrive {
     client: Client,
@@ -153,7 +155,7 @@ impl HttpDrive {
                         .get(RETRY_AFTER)
                         .and_then(|v| v.to_str().ok())
                         .and_then(|v| v.trim().parse::<u64>().ok())
-                        .map(Duration::from_secs);
+                        .map(|seconds| Duration::from_secs(seconds.min(MAX_WAIT)));
                     let text = response.text().unwrap_or_default();
                     let busy = matches!(status, 429 | 500 | 502 | 503 | 504)
                         || (status == 403 && (text.contains("rateLimitExceeded") || text.contains("userRateLimitExceeded")));

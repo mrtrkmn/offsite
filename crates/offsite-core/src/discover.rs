@@ -42,13 +42,11 @@ pub fn on_google_drive(mirror: &dyn Mirror, remote: &str) -> Result<Option<Vec<F
         return Ok(None);
     }
     let none = Env::new();
-    let mut stamps = mirror.list_dirs(&join(remote, &[".history"]), &none).unwrap_or_default();
-    stamps.sort();
+    let mut pairs = mirror.list_dir_pairs(&join(remote, &[".history"]), &none).unwrap_or_default();
+    pairs.sort();
     let mut versions: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    for stamp in &stamps {
-        for name in mirror.list_dirs(&join(remote, &[".history", stamp]), &none).unwrap_or_default() {
-            versions.entry(name).or_default().push(stamp.clone());
-        }
+    for (stamp, name) in pairs {
+        versions.entry(name).or_default().push(stamp);
     }
     let mut found: Vec<Found> = mirror
         .list_dirs(remote, &none)

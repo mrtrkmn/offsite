@@ -457,6 +457,11 @@ impl Engine<'_> {
             Some(password) => (format!("{LOCK_REMOTE}:current"), self.mirror.crypt_env(&join(remote, &["locked", name]), password)?),
             None => (join(remote, &[name]), Env::new()),
         };
+        // With a wrong password the encrypted folder names do not open, so
+        // "current" is not there to be seen.
+        if password.is_some() && !self.mirror.list_dirs(&format!("{LOCK_REMOTE}:"), &env).unwrap_or_default().iter().any(|d| d == "current") {
+            bail!("The password does not open \"{name}\".");
+        }
         std::fs::create_dir_all(dest)?;
         let Some(dest) = dest.to_str() else { bail!("{} has a name that cannot be used.", dest.display()) };
         self.mirror.copy_dir(&current, dest, &env)

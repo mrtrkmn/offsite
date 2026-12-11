@@ -31,7 +31,8 @@ aes = { version = "0.8", optional = true }
 data-encoding = { version = "2", optional = true }
 getrandom = { version = "0.2", optional = true }
 # The Google Drive API, for the App Store build (native-drive).
-reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"], optional = true }
+# native-tls: the Mac's own TLS and trusted certificates (also ones a company installs).
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "native-tls"], optional = true }
 
 [features]
 # The Developer ID build: Google Drive through rclone, the iPhone and WhatsApp

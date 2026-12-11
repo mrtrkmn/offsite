@@ -31,8 +31,8 @@ impl World {
         w.run.on(&["rclone", "about"], 0, r#"{"total":100,"used":10,"free":90}"#);
         w.run.on(&["rclone", "obscure"], 0, "OBSCURED\n");
         w.run.on(&["rclone", "lsf", "g:macOS/locked", "--dirs-only"], 0, "Private/\n");
-        w.run.on(&["rclone", "lsf", "g:macOS/.history/20261211T100000Z", "--dirs-only"], 0, "Docs/\n");
-        w.run.on(&["rclone", "lsf", "g:macOS/.history", "--dirs-only"], 0, "20261211T100000Z/\n");
+        w.run.on(&["rclone", "lsf", "-R", "g:macOS/.history"], 0, "20261211T100000Z/\n20261211T100000Z/Docs/\n");
+        w.run.on(&["rclone", "lsf", "offsitelock:", "--dirs-only"], 0, "current/\n");
         w.run.on(&["rclone", "lsf", "g:macOS", "--dirs-only"], 0, "Docs/\nlocked/\n.history/\nbackup/\nhistory/\n");
         w
     }
@@ -202,4 +202,32 @@ fn a_locked_restored_folder_continues_too() {
     assert_eq!(added.json()["adopted"], 2);
     let listing = &w.run.commands(&["rclone", "lsjson"])[0];
     assert!(listing.env.iter().any(|(k, v)| k == "RCLONE_CONFIG_OFFSITELOCK_REMOTE" && v == "g:macOS/locked/Private"), "{:?}", listing.env);
+}
+
+#[test]
+fn versions_come_from_one_listing() {
+    let w = World::on_drive();
+    let found = w.go(&["discover", "--json"], &[]).json();
+    assert_eq!(found["google_drive"][0]["versions"], serde_json::json!(["20261211T100000Z"]));
+    let history: Vec<_> = w.run.commands(&["rclone", "lsf"]).into_iter().filter(|c| c.cmd.iter().any(|a| a.contains(".history"))).collect();
+    assert_eq!(history.len(), 1, "{:?}", history.iter().map(|c| c.cmd.clone()).collect::<Vec<_>>());
+}
+
+#[test]
+fn restore_says_when_drive_cannot_be_reached() {
+    let w = World::new();
+    w.run.on(&["rclone", "about"], 1, "");
+    let out = w.go(&["folder", "restore", "Docs", w.t.path.join("back").to_str().unwrap()], &[]);
+    assert_ne!(out.code, 0);
+    assert!(out.err.contains("Google Drive cannot be reached right now"), "{}", out.err);
+}
+
+#[test]
+fn adding_a_folder_looks_on_drive_with_short_timeouts() {
+    let w = World::new();
+    let docs = tree(&w.t.path.join("Docs"), &[("a.txt", "1")]);
+    assert_eq!(w.go(&["folder", "add", docs.to_str().unwrap()], &[]).code, 0);
+    let listing = &w.run.commands(&["rclone", "lsjson"])[0];
+    assert_eq!(listing.after("--contimeout"), "10s");
+    assert_eq!(listing.after("--timeout"), "20s");
 }

@@ -92,6 +92,17 @@ pub trait Mirror {
     fn sync_dir(&self, source: &Path, to: &str, history: Option<&str>) -> Result<()>;
     /// Folder names directly under `at`, or None if `at` is not there.
     fn list_dirs(&self, at: &str, env: &Env) -> Option<Vec<String>>;
+    /// Folders two levels below `at`, as (child, grandchild), in one go where
+    /// the backend can (history times and the items in each).
+    fn list_dir_pairs(&self, at: &str, env: &Env) -> Option<Vec<(String, String)>> {
+        let mut pairs = Vec::new();
+        for child in self.list_dirs(at, env)? {
+            for grandchild in self.list_dirs(&join(at, &[&child]), env).unwrap_or_default() {
+                pairs.push((child.clone(), grandchild));
+            }
+        }
+        Some(pairs)
+    }
     /// Every file under `at`; None if `at` is not there.
     fn list_files(&self, at: &str, env: &Env) -> Result<Option<Vec<RemoteFile>>>;
     fn purge(&self, at: &str, env: &Env) -> Result<()>;
@@ -470,7 +481,12 @@ impl Mirror for Rclone<'_> {
             size: i64,
             mod_time: String,
         }
-        let out = self.runner.run(&Cmd::new([RCLONE, "lsjson", "-R", "--files-only", at]).env(env).capture())?;
+        // Short connection timeouts, as for the reachability check: adding a
+        // folder must not hang on a bad network.
+        let cmd = Cmd::new([
+            RCLONE, "lsjson", "-R", "--files-only", at, "--contimeout", "10s", "--timeout", "20s", "--retries", "1", "--low-level-retries", "1",
+        ]);
+        let out = self.runner.run(&cmd.env(env).capture())?;
         if out.code == 3 {
             return Ok(None); // rclone: directory not found
         }
@@ -488,6 +504,21 @@ impl Mirror for Rclone<'_> {
                 })
                 .collect(),
         ))
+    }
+
+    fn list_dir_pairs(&self, at: &str, env: &Env) -> Option<Vec<(String, String)>> {
+        let out = self.runner.run(&Cmd::new([RCLONE, "lsf", "-R", at, "--dirs-only", "--max-depth", "2"]).env(env).capture()).ok()?;
+        if !out.ok() {
+            return None;
+        }
+        Some(
+            out.stdout
+                .lines()
+                .filter_map(|line| line.trim().trim_end_matches('/').split_once('/'))
+                .filter(|(_, grandchild)| !grandchild.is_empty() && !grandchild.contains('/'))
+                .map(|(child, grandchild)| (child.to_string(), grandchild.to_string()))
+                .collect(),
+        )
     }
 
     fn purge(&self, at: &str, env: &Env) -> Result<()> {
