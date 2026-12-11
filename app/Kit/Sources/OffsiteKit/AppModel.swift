@@ -253,6 +253,14 @@ public final class AppModel: ObservableObject {
         }
     }
 
+    /// Google sign-in done by the app (App Store build): the engine checks the
+    /// token with Google and keeps it in the keychain.
+    public func signIn(clientID: String, refreshToken: String, folder: String) async {
+        await act(String(localized: "Signing in to Google…"), done: String(localized: "Signed in. Files go to the Drive folder “\(folder)”.")) {
+            try await self.engine.ok(["login", "--client-id", clientID, "--token-stdin", "--folder", folder], input: refreshToken + "\n")
+        }
+    }
+
     public func addDrive(_ url: URL, password: String) async {
         await act(String(localized: "Setting up \(url.lastPathComponent)…"), done: String(localized: "\(url.lastPathComponent) is set up. It is backed up to whenever it is plugged in.")) {
             try await self.engine.ok(["drive", "add", url.path, "--password-stdin"], input: password + "\n")

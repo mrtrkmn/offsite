@@ -841,6 +841,46 @@
         }
       }
     },
+    "Google answered a different sign-in. Try again." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google başka bir girişe yanıt verdi. Yeniden dene."
+          }
+        }
+      }
+    },
+    "Google did not give lasting access. Try again." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google kalıcı erişim izni vermedi. Yeniden dene."
+          }
+        }
+      }
+    },
+    "Google sign-in failed: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google girişi yapılmadı: %@"
+          }
+        }
+      }
+    },
+    "Google sign-in is not set up in this build." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google ile giriş bu sürümde henüz ayarlanmadı."
+          }
+        }
+      }
+    },
     "Ignore Rules…" : {
       "localizations" : {
         "tr" : {
@@ -1351,6 +1391,16 @@
         }
       }
     },
+    "Sign in again" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden giriş yap"
+          }
+        }
+      }
+    },
     "Sign-in opens in a Google window. Offsite can only see the files it creates itself." : {
       "localizations" : {
         "tr" : {
@@ -1397,6 +1447,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Giriş yapıldı. Dosyalar Drive'daki “%@” klasörüne gider."
+          }
+        }
+      }
+    },
+    "Signing in to Google…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google'a giriş yapılıyor…"
           }
         }
       }

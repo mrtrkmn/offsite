@@ -41,9 +41,17 @@ private struct ActivityLine: View {
 }
 
 private struct GeneralSettings: View {
+    /// No usable sign-in yet, or Google stopped accepting it.
+    private var needsSignIn: Bool {
+        model.status?.remote.isEmpty != false || model.status?.signInNeeded == true
+    }
+
     private var signInNote: String {
         #if APPSTORE
-        String(localized: "Sign-in opens in a Google window. Offsite can only see the files it creates itself.")
+        if !GoogleSignInFlow.shared.isAvailable {
+            return String(localized: "Google sign-in is not set up in this build.")
+        }
+        return String(localized: "Sign-in opens in a Google window. Offsite can only see the files it creates itself.")
         #else
         String(localized: "Sign-in opens in your browser. Offsite can only see the files it creates itself.")
         #endif
@@ -58,15 +66,22 @@ private struct GeneralSettings: View {
         Form {
             Section("Google Drive") {
                 LabeledContent("Account") {
-                    Text(model.status?.signedIn == true ? String(localized: "Signed in") : model.status?.remote.isEmpty == false ? String(localized: "Signed in, not reachable right now") : String(localized: "Not signed in"))
+                    Text(model.status?.signInNeeded == true ? String(localized: "Sign in again") : model.status?.signedIn == true ? String(localized: "Signed in") : model.status?.remote.isEmpty == false ? String(localized: "Signed in, not reachable right now") : String(localized: "Not signed in"))
                         .foregroundStyle(.secondary)
                 }
                 TextField("Drive folder", text: $folder, prompt: Text(verbatim: Build.driveFolder))
                     .help("Everything is kept inside this folder on your Google Drive.")
-                Button(model.status?.remote.isEmpty == false ? String(localized: "Use This Folder") : String(localized: "Sign In with Google…")) {
-                    Task { await model.signIn(folder: folder.isEmpty ? Build.driveFolder : folder) }
+                Button(needsSignIn ? String(localized: "Sign In with Google…") : String(localized: "Use This Folder")) {
+                    let chosen = folder.isEmpty ? Build.driveFolder : folder
+                    #if APPSTORE
+                    if needsSignIn {
+                        GoogleSignInFlow.shared.start(model, folder: chosen)
+                        return
+                    }
+                    #endif
+                    Task { await model.signIn(folder: chosen) }
                 }
-                .disabled(model.activity != nil)
+                .disabled(model.activity != nil || (Build.appStore && needsSignIn && !GoogleSignInFlow.shared.isAvailable))
                 Text(signInNote)
                     .font(.caption)
                     .foregroundStyle(.secondary)

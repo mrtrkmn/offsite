@@ -95,9 +95,13 @@ public struct Status: Codable, Equatable, Sendable {
     public var phone: Phone
     /// The sync running now; nil when idle (or from an engine without it).
     public var progress: LiveProgress?
+    private var signInNeededField: Bool?
+    /// Google no longer accepts the sign-in (App Store build): sign in again.
+    /// False from an engine that does not say.
+    public var signInNeeded: Bool { signInNeededField ?? false }
     enum CodingKeys: String, CodingKey {
         case remote, drive, items, drives, schedule, phone, progress
-        case signedIn = "signed_in"
+        case signedIn = "signed_in", signInNeededField = "sign_in_needed"
     }
 
     /// The Drive folder everything goes into, e.g. "macOS".
