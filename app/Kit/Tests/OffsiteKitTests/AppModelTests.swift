@@ -207,6 +207,23 @@ final class AppModelTests: XCTestCase {
 
     // --- words on the panel ----------------------------------------------------
 
+    func testDriveLinesNeverPutNeverIntoASentence() {
+        let twoDaysAgo = ISO8601DateFormatter().string(from: Date().addingTimeInterval(-2 * 86_400))
+        var drive = Drive(name: "T7", path: "/Volumes/T7", connected: true, lastSeen: "", lastBackup: "", lastCheck: "", lastError: "")
+        XCTAssertEqual(drive.statusLine(), "Connected · no backup yet")
+        XCTAssertEqual(drive.statusLine(showingCheck: true), "Connected · no backup yet")
+        drive.lastCheck = twoDaysAgo
+        XCTAssertEqual(drive.statusLine(showingCheck: true), "Connected · no backup yet · checked 2 days ago")
+        drive.lastBackup = twoDaysAgo
+        XCTAssertEqual(drive.statusLine(), "Connected · backed up 2 days ago")
+        drive.connected = false
+        XCTAssertEqual(drive.statusLine(showingCheck: true), "Not connected")
+        drive.lastSeen = twoDaysAgo
+        XCTAssertEqual(drive.statusLine(), "Not connected · last seen 2 days ago")
+        drive.lastError = "The drive is full."
+        XCTAssertEqual(drive.statusLine(), "The drive is full.")
+    }
+
     func testTimesAndSizesReadNaturally() {
         XCTAssertTrue(Format.bytes(2_100_000_000).hasSuffix("GB"))
         XCTAssertEqual(Format.files(1), "1 file")

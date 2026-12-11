@@ -122,7 +122,7 @@ private struct DriveSettings: View {
                         Image(systemName: "externaldrive")
                         VStack(alignment: .leading) {
                             Text(drive.name)
-                            Text(detail(drive)).font(.caption).foregroundStyle(drive.lastError.isEmpty ? AnyShapeStyle(.secondary) : AnyShapeStyle(.orange))
+                            Text(drive.statusLine(showingCheck: true)).font(.caption).foregroundStyle(drive.lastError.isEmpty ? AnyShapeStyle(.secondary) : AnyShapeStyle(.orange))
                         }
                         Spacer()
                         Button("Check") { Task { await model.checkDrive(drive.name) } }.disabled(!drive.connected || model.activity != nil)
@@ -140,12 +140,6 @@ private struct DriveSettings: View {
         .formStyle(.grouped)
     }
 
-    private func detail(_ drive: Drive) -> String {
-        if !drive.lastError.isEmpty { return drive.lastError }
-        let checked = drive.lastCheck.isEmpty ? "" : String(localized: " · checked \(Format.ago(drive.lastCheck))")
-        if drive.connected { return String(localized: "Connected · backed up \(Format.ago(drive.lastBackup))\(checked)") }
-        return String(localized: "Not connected · last seen \(Format.ago(drive.lastSeen))")
-    }
 }
 
 private struct PhoneSettings: View {

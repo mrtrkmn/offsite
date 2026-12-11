@@ -571,16 +571,6 @@
         }
       }
     },
-    "Connected · backed up %@%@" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bağlı · %@ yedeklendi%@"
-          }
-        }
-      }
-    },
     "Connected · no backup yet" : {
       "localizations" : {
         "tr" : {
@@ -977,6 +967,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Offsite"
+          }
+        }
+      }
+    },
+    "Offsite %@ is ready. Open the Offsite menu to update." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offsite %@ hazır. Güncellemek için Offsite menüsünü aç."
           }
         }
       }
@@ -1561,6 +1561,16 @@
         }
       }
     },
+    "Update to %@…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Sürümüne Güncelle…"
+          }
+        }
+      }
+    },
     "Updates" : {
       "localizations" : {
         "tr" : {
@@ -1726,7 +1736,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "hiç"
+            "value" : "yok"
           }
         }
       }

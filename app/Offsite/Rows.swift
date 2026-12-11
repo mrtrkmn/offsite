@@ -153,18 +153,11 @@ struct DriveRow: View {
     let drive: Drive
 
     var body: some View {
-        Row(symbol: "externaldrive", title: drive.name, detail: detail, warn: !drive.lastError.isEmpty) { _ in
+        Row(symbol: "externaldrive", title: drive.name, detail: drive.statusLine(), warn: !drive.lastError.isEmpty) { _ in
             StateGlyph(kind: !drive.lastError.isEmpty ? .problem : drive.connected ? .ok : .waiting)
         }
     }
 
-    private var detail: String {
-        if !drive.lastError.isEmpty { return drive.lastError }
-        if drive.connected {
-            return drive.lastBackup.isEmpty ? String(localized: "Connected · no backup yet") : String(localized: "Connected · backed up \(Format.ago(drive.lastBackup))")
-        }
-        return drive.lastSeen.isEmpty ? String(localized: "Not connected") : String(localized: "Not connected · last seen \(Format.ago(drive.lastSeen))")
-    }
 }
 
 /// Which folders are opened up in the panel. Keys are "Item" or "Item/sub/folder".

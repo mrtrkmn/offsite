@@ -45,7 +45,7 @@ struct PanelView: View {
             PlainRow(symbol: "line.3.horizontal.decrease", title: String(localized: "Ignore Rules…")) { Prompts.openIgnoreRules(model) }
             #if canImport(Sparkle)
             if Updates.isActive {
-                PlainRow(symbol: "arrow.down.circle", title: String(localized: "Check for Updates…")) { Updates.shared.check() }
+                UpdateRow(updates: Updates.shared)
             }
             #endif
             PlainRow(symbol: "gearshape", title: String(localized: "Settings…")) { settings() }
@@ -142,3 +142,18 @@ struct NoticeBar: View {
         .padding(.bottom, 4)
     }
 }
+
+#if canImport(Sparkle)
+/// "Check for Updates…", or the new version's name once a scheduled check found one.
+private struct UpdateRow: View {
+    @ObservedObject var updates: Updates
+
+    var body: some View {
+        if let version = updates.waiting {
+            PlainRow(symbol: "arrow.down.circle.fill", title: String(localized: "Update to \(version)…")) { updates.check() }
+        } else {
+            PlainRow(symbol: "arrow.down.circle", title: String(localized: "Check for Updates…")) { updates.check() }
+        }
+    }
+}
+#endif

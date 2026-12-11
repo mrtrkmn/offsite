@@ -52,6 +52,21 @@ public struct Drive: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
+extension Drive {
+    /// The line under a drive's name: its error if it has one, otherwise
+    /// whether it is connected and when it was last backed up to or seen.
+    /// A time that never happened is left out rather than written as "never".
+    public func statusLine(showingCheck: Bool = false) -> String {
+        if !lastError.isEmpty { return lastError }
+        guard connected else {
+            return lastSeen.isEmpty ? String(localized: "Not connected") : String(localized: "Not connected · last seen \(Format.ago(lastSeen))")
+        }
+        let line = lastBackup.isEmpty ? String(localized: "Connected · no backup yet") : String(localized: "Connected · backed up \(Format.ago(lastBackup))")
+        guard showingCheck, !lastCheck.isEmpty else { return line }
+        return line + String(localized: " · checked \(Format.ago(lastCheck))")
+    }
+}
+
 public struct Phone: Codable, Equatable, Sendable {
     /// Seconds since 1970; 0 means never.
     public var lastBackup: Double

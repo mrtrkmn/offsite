@@ -34,6 +34,9 @@ fi
 
 rm -rf "$BUILD"
 mkdir -p "$DIST"
+# Nothing from an earlier run may be left next to the new files: a feed for
+# another zip would be published with it.
+rm -f "$ZIP" "$DIST/appcast.xml"
 xcodebuild -project "$REPO/app/Offsite.xcodeproj" -scheme Offsite -configuration Release \
     -derivedDataPath "$BUILD" -destination "generic/platform=macOS" \
     MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$(date +%Y%m%d%H%M)" \

@@ -15,7 +15,11 @@
 set -eu
 VERSION="${1:?usage: publish-release.sh <version> [--keep-draft]}"
 KEEP_DRAFT=false
-[ "${2:-}" = "--keep-draft" ] && KEEP_DRAFT=true
+case "${2:-}" in
+    "") ;;
+    --keep-draft) KEEP_DRAFT=true ;;
+    *) echo "Unknown option $2. The only option is --keep-draft." >&2; exit 1 ;;
+esac
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 DIST="${OFFSITE_DIST:-$REPO/dist}"
 FEED_URL="${OFFSITE_FEED_URL:-https://github.com/mrtrkmn/offsite/releases/latest/download/appcast.xml}"
@@ -34,6 +38,12 @@ for file in "$DIST/$APP_ZIP" "$APPCAST"; do
 done
 if ! grep -q "/download/$TAG/$APP_ZIP\"" "$APPCAST"; then
     echo "$APPCAST is not for $VERSION. Run app/scripts/release-signed.sh $VERSION again." >&2
+    exit 1
+fi
+# A feed left from an earlier, interrupted run would carry the signature and
+# length of another zip: Sparkle would refuse that update on every Mac.
+if [ "$(sed -n 's/.*length="\([0-9]*\)".*/\1/p' "$APPCAST" | head -1)" != "$(stat -f %z "$DIST/$APP_ZIP")" ]; then
+    echo "$APPCAST was written for another build of $APP_ZIP. Run app/scripts/release-signed.sh $VERSION again." >&2
     exit 1
 fi
 NEW="$(version_of "$APPCAST")"
