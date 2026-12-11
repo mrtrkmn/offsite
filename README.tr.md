@@ -49,7 +49,21 @@ yayımlanmadı. Gerçek ortamda denenenler:
 
 ## Kurulum
 
-Henüz imzalı bir sürüm yok. Offsite'ı kaynaktan derlemen gerekiyor.
+**İndir**
+
+Son sürümü [Releases sayfasından](https://github.com/mrtrkmn/offsite/releases/latest)
+indir:
+
+- `Offsite-<sürüm>-macos.zip`: menü çubuğu uygulaması. Developer ID ile
+  imzalı, Apple noterlemesinden geçmiş. Zip'i aç, `Offsite.app`'i
+  `/Applications` klasörüne taşı. Motor uygulamanın içinde.
+- `offsite-<sürüm>-macos-universal.tar.gz`: yalnızca komut satırı programı.
+
+İkisi de macOS 14 ya da üstünde, Apple silicon ve Intel Mac'lerde çalışır.
+Google Drive için [rclone](https://rclone.org) da gerekir: `brew install rclone`.
+
+**Kaynaktan derle**
+
 
 **Gerekenler:** macOS 14 ya da üstü, Google Drive için
 [rclone](https://rclone.org) (`brew install rclone`), güncel bir Rust
@@ -68,7 +82,8 @@ kopyala, örneğin `cp target/release/offsite /usr/local/bin/`.
 Menü çubuğu uygulaması için:
 
 ```bash
-xcodebuild -project app/Offsite.xcodeproj -scheme Offsite -configuration Release -derivedDataPath app/build build
+xcodebuild -project app/Offsite.xcodeproj -scheme Offsite -configuration Release -derivedDataPath app/build \
+  CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= OTHER_CODE_SIGN_FLAGS= build
 ```
 
 Uygulama `app/build/Build/Products/Release/Offsite.app` yolunda oluşur. Onu

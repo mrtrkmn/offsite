@@ -115,7 +115,21 @@ hardware are the most useful contribution right now (see
 
 ## Install
 
-There is no signed release yet, so Offsite is built from source.
+**Download**
+
+Get the latest release from the
+[Releases page](https://github.com/mrtrkmn/offsite/releases/latest):
+
+- `Offsite-<version>-macos.zip`: the menu bar app, signed with Developer ID
+  and notarized by Apple. Unpack it and move `Offsite.app` to `/Applications`.
+  The engine is inside the app.
+- `offsite-<version>-macos-universal.tar.gz`: the command-line program on its
+  own.
+
+Both run on Apple silicon and Intel Macs with macOS 14 or later. Google Drive
+also needs [rclone](https://rclone.org): `brew install rclone`.
+
+**Build from source**
 
 **Requirements**
 
@@ -141,7 +155,8 @@ The program is now at `target/release/offsite`. Copy it somewhere on your
 **Menu bar app**
 
 ```bash
-xcodebuild -project app/Offsite.xcodeproj -scheme Offsite -configuration Release -derivedDataPath app/build build
+xcodebuild -project app/Offsite.xcodeproj -scheme Offsite -configuration Release -derivedDataPath app/build \
+  CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= OTHER_CODE_SIGN_FLAGS= build
 ```
 
 The app ends up at `app/build/Build/Products/Release/Offsite.app`. Move it to

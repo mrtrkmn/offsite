@@ -6,9 +6,18 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-11
+
 ### Added
 - Release workflow: publishes the command-line program (Apple silicon and
   Intel) and the menu bar app with checksums, on a version tag or by hand.
+- `app/scripts/release-signed.sh` builds the menu bar app, signs it with
+  Developer ID, notarizes it and staples the ticket.
+
+### Changed
+- The menu bar app is signed with Developer ID and notarized by Apple, so
+  macOS opens it without the "Open Anyway" step.
+- The app and the engine inside it are universal (Apple silicon and Intel).
 
 ## [0.2.0] - 2026-12-09
 
@@ -28,5 +37,6 @@ First public version.
 - Menu bar app: panel with live progress, file preview, Settings and Restore
   windows.
 
-[Unreleased]: https://github.com/mrtrkmn/offsite/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/mrtrkmn/offsite/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/mrtrkmn/offsite/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/mrtrkmn/offsite/releases/tag/v0.2.0
