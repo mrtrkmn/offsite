@@ -49,6 +49,8 @@ jobs:
           app/scripts/test-network-hosts.sh
       - name: Test the App Store release checks
         run: app/scripts/test-release-appstore.sh
+      - name: Check the App Store text and screenshots
+        run: app/scripts/test-store-metadata.sh
       - name: Check that the App Store app builds
         run: |
           xcodebuild -project app/Offsite.xcodeproj -scheme "Offsite (App Store)" -configuration Debug \

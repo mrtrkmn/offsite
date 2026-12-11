@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+# Stand-in for the Offsite engine that prints a fixed example state, for
+# drawing the README and App Store pictures without real backups:
+#
+#   OFFSITE_ENGINE=app/scripts/demo-engine Offsite.app/Contents/MacOS/Offsite --render-panel out.png
+#
+# Names are Turkish unless FAKE_LANG=en. FAKE_PROGRESS=1 adds a running
+# backup. FAKE_APPSTORE=1 is the App Store version's state: the Drive folder
+# "Offsite", and the running backup is the locked folder.
+import json, os, sys, datetime as dt
+EN = os.environ.get("FAKE_LANG") == "en"
+N = {"Belgeler": "Documents", "Projeler": "Projects", "Özel": "Private", "Notlar.md": "Notes.md", "Arşiv": "Archive"}
+n = (lambda t: N.get(t, t)) if EN else (lambda t: t)
+DEMO = os.environ.get("FAKE_DEMO_DIR", "/tmp")
+APPSTORE = os.environ.get("FAKE_APPSTORE") == "1"
+now = dt.datetime.now(dt.timezone.utc)
+ago = lambda **kw: (now - dt.timedelta(**kw)).strftime("%Y-%m-%dT%H:%M:%SZ")
+args = [a for a in sys.argv[1:] if a not in ("--json",)]
+cmd = args[0] if args else ""
+progress = None
+if os.environ.get("FAKE_PROGRESS") == "1":
+    running = n("Özel") if APPSTORE else n("Belgeler")
+    progress = {"run_id": "demo", "pid": os.getpid(), "item": running, "item_index": 1, "item_count": 3,
+                "phase": "uploading", "drive": None, "files_done": 31204, "files_total": 177676,
+                "bytes_done": 2_400_000_000, "bytes_total": 11_800_000_000, "bytes_per_second": 1_200_000,
+                "files_per_minute": 213.4, "eta_seconds": 11 * 3600 + 900, "eta_limited_by": None,
+                "current_file": (("Private/Contracts/2026/lease-signed.pdf" if EN else "Özel/Sözleşmeler/2026/kira-imzali.pdf") if APPSTORE
+                                 else ("Documents/Invoices/2026/december-final-version.pdf" if EN else "Belgeler/Faturalar/2026/aralik-son-surum.pdf")),
+                "last_error_count": 0}
+def item(name, files, size, minutes, paused=False, locked=False):
+    name = n(name)
+    return {"name": name, "path": f"{DEMO}/{name}", "locked": locked, "paused": paused, "use_defaults": True,
+            "last_sync": ago(minutes=minutes), "last_error": "", "files": files, "bytes": size,
+            "drives": {"T7": {"last_sync": ago(minutes=minutes), "last_error": ""}}}
+status = {
+    "progress": progress,
+    "remote": "gdrive:Offsite" if APPSTORE else "gdrive:macOS",
+    "sign_in_needed": False,
+    "signed_in": True,
+    "drive": {"total": 15_000_000_000, "used": 12_940_000_000, "free": 2_060_000_000},
+    "items": [item("Belgeler", 8, 2_000_000, 0.3), item("Projeler", 42, 31_000_000, 60 * 26, paused=True),
+              item("Özel", 2, 120_000, 0.5, locked=True), item("Notlar.md", 1, 8, 0.4)],
+    "drives": [{"name": "T7", "path": "/Volumes/T7", "connected": True, "last_seen": ago(minutes=0.2),
+                "last_backup": ago(minutes=0.4), "last_check": ago(days=2), "last_error": ""},
+               {"name": n("Arşiv"), "path": "/Volumes/" + n("Arşiv"), "connected": False, "last_seen": ago(days=3),
+                "last_backup": ago(days=3), "last_check": "", "last_error": ""}],
+    "schedule": {"installed": True},
+    "phone": {"last_backup": 0, "scope": "", "udid": "", "connected": False, "last_upload": 0, "drives": {}},
+}
+if cmd == "status":
+    print(json.dumps(status))
+elif cmd == "folder" and len(args) > 1 and args[1] == "files":
+    rest = args[args.index("--") + 1:] if "--" in args else []
+    folder = os.path.join(DEMO, *rest)
+    entries = []
+    for name in sorted(os.listdir(folder), key=lambda x: (not os.path.isdir(os.path.join(folder, x)), x.lower())):
+        path = os.path.join(folder, name)
+        st = os.stat(path)
+        entries.append({"name": name, "path": path, "folder": os.path.isdir(path),
+                        "size": 0 if os.path.isdir(path) else st.st_size, "modified": st.st_mtime})
+    print(json.dumps({"entries": entries}))
+elif cmd == "snapshots":
+    name = args[1] if len(args) > 1 else n("Belgeler")
+    print(json.dumps([{"drive": "T7", "id": f"{i:08x}", "time": ago(days=d, hours=2), "series": name,
+                       "files": 8, "bytes": 2_000_000 - 40_000 * i} for i, d in enumerate((14, 7, 2, 1))]))
+elif cmd == "discover":
+    print(json.dumps({
+        "google_drive": [{"name": n("Belgeler"), "locked": False, "versions": [ago(days=d) for d in (30, 7, 1)]},
+                         {"name": n("Özel"), "locked": True, "versions": []},
+                         {"name": n("Notlar.md"), "locked": False, "versions": [ago(days=2)]}],
+        "drives": [{"drive": "T7", "items": [{"name": n("Belgeler"), "snapshots": 12, "latest": ago(hours=3)},
+                                             {"name": n("Projeler"), "snapshots": 1, "latest": ago(days=4)}]}]}))
+elif cmd == "progress":
+    print(json.dumps(progress))
+else:
+    print("{}")

@@ -1,0 +1,22 @@
+Offsite keeps the folders you choose backed up to your own Google Drive and to external drives, and keeps earlier versions of them. It lives in the menu bar and works on its own: every hour while it is open, and whenever a backup drive is plugged in.
+
+YOUR STORAGE, NOBODY ELSE'S
+Files go only to the places you set up: a folder named "Offsite" in your Google Drive and the external drives you add. Offsite has no server and no account, collects no data, and can see only the files it created itself in your Drive.
+
+LOCKED FOLDERS
+Protect a folder with a password and it is encrypted on your Mac before it is uploaded. Nobody can read the copy on Google Drive without the password. Backups on external drives are always encrypted.
+
+EARLIER VERSIONS
+When a file changes or is deleted, the earlier copy is kept. Restore a folder from Google Drive, or from an external drive as it was on an earlier day.
+
+A NEW MAC IN MINUTES
+On a new Mac, Find Existing Backups lists what is on your Google Drive and on your drives, and brings it back. Offsite then keeps backing the folder up without uploading it again.
+
+AT A GLANCE
+• See what is backed up and when, right from the menu bar
+• Preview what a folder will back up before you add it, with ignore rules for caches and build folders
+• Pause and resume any folder
+• A notice when a backup fails or nothing has been backed up for a week
+• English and Turkish
+
+Offsite is free and open source under the GPL-3.0-or-later licence: https://github.com/mrtrkmn/offsite
