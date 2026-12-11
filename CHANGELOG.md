@@ -6,6 +6,26 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-11
+
+### Added
+- The menu bar app updates itself (Sparkle). It looks for a new version once
+  a day and asks before it installs one. Check for Updates… is in the menu,
+  and the daily check can be turned off in Settings. When the app is in the
+  background, a notification and the menu point to a waiting update.
+- The menu bar app speaks Turkish when the Mac does. Other languages get
+  English.
+
+### Changed
+- The release workflow creates a draft. `app/scripts/publish-release.sh`
+  publishes it after the signed app and its update feed are uploaded.
+- Building the app without a signing identity needs
+  `ENABLE_HARDENED_RUNTIME=NO`; the README's command has it.
+
+### Fixed
+- A drive's status line no longer reads "backed up never" when nothing has
+  been backed up to it yet.
+
 ## [0.2.1] - 2026-12-11
 
 ### Added
@@ -37,6 +57,7 @@ First public version.
 - Menu bar app: panel with live progress, file preview, Settings and Restore
   windows.
 
-[Unreleased]: https://github.com/mrtrkmn/offsite/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/mrtrkmn/offsite/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/mrtrkmn/offsite/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/mrtrkmn/offsite/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/mrtrkmn/offsite/releases/tag/v0.2.0

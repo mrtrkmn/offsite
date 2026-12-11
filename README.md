@@ -129,6 +129,10 @@ Get the latest release from the
 Both run on Apple silicon and Intel Macs with macOS 14 or later. Google Drive
 also needs [rclone](https://rclone.org): `brew install rclone`.
 
+From 0.3.0 on the app updates itself: it looks for a new version once a day
+and asks before it installs one. If you have 0.2.x, download 0.3.0 once. The
+app speaks English and Turkish and follows the language of your Mac.
+
 **Build from source**
 
 **Requirements**

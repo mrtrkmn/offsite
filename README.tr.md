@@ -62,6 +62,10 @@ indir:
 İkisi de macOS 14 ya da üstünde, Apple silicon ve Intel Mac'lerde çalışır.
 Google Drive için [rclone](https://rclone.org) da gerekir: `brew install rclone`.
 
+Uygulama 0.3.0'dan sonra kendini günceller: günde bir kez yeni sürüm arar ve
+kurmadan önce sorar. 0.2.x kullanıyorsan 0.3.0'ı bir kez elle indir. Uygulama
+Türkçe ve İngilizce konuşur, Mac'in diline uyar.
+
 **Kaynaktan derle**
 
 
