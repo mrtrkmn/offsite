@@ -71,11 +71,13 @@ license, GPL-3.0-or-later.
 
 ## Releasing
 
-Releases are built and published by
-[the release workflow](.github/workflows/release.yml). It runs the tests,
-builds the command-line program for Apple silicon and Intel, builds the menu
-bar app, and publishes both with checksums on the Releases page. The release
-notes come from the version's section in `CHANGELOG.md`.
+A release is made in two halves. [The release workflow](.github/workflows/release.yml)
+runs the tests, builds the command-line program for Apple silicon and Intel,
+checks that the menu bar app builds, and creates a **draft** release with the
+program and its checksum. The maintainer's Mac then adds the menu bar app,
+signed with Developer ID and notarized, and its update feed, and publishes
+the release. The release notes come from the version's section in
+`CHANGELOG.md`.
 
 1. Set the new version in `Cargo.toml` (`[workspace.package]`), run
    `cargo build` so `Cargo.lock` follows, and move the "Unreleased" entries in
@@ -83,13 +85,33 @@ notes come from the version's section in `CHANGELOG.md`.
 2. Commit that on `main` and push.
 3. Start the release, either way:
    - push a tag: `git tag vX.Y.Z && git push origin vX.Y.Z`
-   - or open **Actions → Release → Run workflow**, enter `X.Y.Z`, and tick
-     "draft" if you want to look at it before it is published. The workflow
-     creates the tag.
+   - or open **Actions → Release → Run workflow** and enter `X.Y.Z`. The
+     tag is created when the release is published.
+4. When the workflow has created the draft, run on the Mac:
+
+   ```bash
+   app/scripts/release-signed.sh X.Y.Z && app/scripts/publish-release.sh X.Y.Z
+   ```
+
+   The first builds, signs and notarizes the app and writes `dist/appcast.xml`.
+   The second uploads both with a `SHA256SUMS.txt` that covers every file,
+   checks that the update feed moves forward, and publishes the release.
+
+Every release goes through these two scripts, even one that only changes the
+command-line program. Installed apps look for updates at
+`releases/latest/download/appcast.xml`, so the latest release must always
+carry one.
+
+The scripts need, once per Mac: a "Developer ID Application" certificate for
+team 27V483ZGBX, notary credentials saved as `offsite-notary` (see the top of
+`release-signed.sh`), and the Sparkle signing key in the login keychain. Keep
+a copy of that key in a password manager
+(`generate_keys -x <file>`, then delete the file): without it no update can
+be signed, and installed copies stop updating.
 
 A version with a suffix, such as `0.3.0-beta.1`, is published as a
-pre-release. The workflow stops if the version does not match `Cargo.toml` or
-the tag already exists.
+pre-release; installed apps do not see it. The workflow stops if the version
+does not match `Cargo.toml` or the tag already exists.
 
 ## Conduct
 

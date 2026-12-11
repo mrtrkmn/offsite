@@ -4,6 +4,11 @@ name: Release
 # Actions tab ("Run workflow"), which creates the tag itself.
 # Either way the version must already be in Cargo.toml and, for good release
 # notes, have its own section in CHANGELOG.md.
+#
+# The release is created as a draft with the command-line program. The signed
+# and notarized app and its update feed are added on the maintainer's Mac,
+# which also publishes the release:
+#   app/scripts/release-signed.sh X.Y.Z && app/scripts/publish-release.sh X.Y.Z
 
 on:
   push:
@@ -14,10 +19,6 @@ on:
         description: Version to release, as in Cargo.toml (for example 0.3.0)
         required: true
         type: string
-      draft:
-        description: Create the release as a draft
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -112,25 +113,25 @@ jobs:
           cp LICENSE README.md dist/pkg/
           tar -czf "dist/offsite-$VERSION-macos-universal.tar.gz" -C dist/pkg .
 
-      - name: Build the menu bar app
+      # Only checks that the app builds; the app in the release is the signed
+      # one from app/scripts/release-signed.sh.
+      - name: Check that the menu bar app builds
         run: |
           xcodebuild -project app/Offsite.xcodeproj -scheme Offsite -configuration Release \
             -derivedDataPath app/build \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= OTHER_CODE_SIGN_FLAGS= \
-            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            ENABLE_HARDENED_RUNTIME=NO MARKETING_VERSION="$VERSION" \
             build
-          ditto -c -k --keepParent app/build/Build/Products/Release/Offsite.app "dist/Offsite-$VERSION-macos.zip"
 
       - name: Checksums
         working-directory: dist
-        run: shasum -a 256 -- *.tar.gz *.zip > SHA256SUMS.txt
+        run: shasum -a 256 -- *.tar.gz > SHA256SUMS.txt
 
       - uses: actions/upload-artifact@v4
         with:
           name: release-files
           path: |
             dist/*.tar.gz
-            dist/*.zip
             dist/SHA256SUMS.txt
           if-no-files-found: error
 
@@ -143,7 +144,6 @@ jobs:
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
       PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
-      DRAFT: ${{ inputs.draft || false }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -170,14 +170,13 @@ jobs:
           ## Install
 
           - **Command-line program:** download `offsite-*-macos-universal.tar.gz`, unpack it and move `offsite` onto your `PATH`. It runs on Apple silicon and Intel Macs.
-          - **Menu bar app:** download `Offsite-*-macos.zip`, unpack it and move `Offsite.app` to `/Applications`. The app is signed with Developer ID and notarized by Apple. It runs on Apple silicon and Intel Macs.
+          - **Menu bar app:** download `Offsite-*-macos.zip`, unpack it and move `Offsite.app` to `/Applications`. The app is signed with Developer ID and notarized by Apple. It runs on Apple silicon and Intel Macs. From 0.3.0 on, the app checks for updates by itself.
           - Check downloads against `SHA256SUMS.txt`: `shasum -a 256 -c SHA256SUMS.txt`
           NOTES
 
-      - name: Create the release
+      - name: Create the draft release
         run: |
-          args=(--title "Offsite $VERSION" --notes-file notes.md --target "$GITHUB_SHA")
+          args=(--draft --title "Offsite $VERSION" --notes-file notes.md --target "$GITHUB_SHA")
           [ "$PRERELEASE" = "true" ] && args+=(--prerelease)
-          [ "$DRAFT" = "true" ] && args+=(--draft)
           [ -n "${GENERATE:-}" ] && args+=("$GENERATE")
           gh release create "v$VERSION" dist/* "${args[@]}"
