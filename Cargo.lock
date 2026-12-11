@@ -1902,7 +1902,7 @@ dependencies = [
 
 [[package]]
 name = "offsite"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "chrono",
  "clap",
@@ -1916,7 +1916,7 @@ dependencies = [
 
 [[package]]
 name = "offsite-core"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "chrono",
  "idevice",
