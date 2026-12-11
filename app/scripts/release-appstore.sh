@@ -97,7 +97,8 @@ check() { # <Offsite.app or .pkg> <version>
     ok "signed with Apple Distribution ($TEAM)"
     case "$target" in
     *.pkg)
-        pkgutil --check-signature "$target" | grep -Eq 'Installer (Distribution|.*Developer Installer)' \
+        pkgutil --check-signature "$target" \
+            | grep -Eq "^ *1\. (3rd Party Mac Developer Installer|Mac Installer Distribution|Apple Mac Installer Distribution): .*\($TEAM\)" \
             || fail "$target is not signed with a Mac installer certificate."
         ok "package signed for the Mac App Store"
         rm -rf "$expanded"
