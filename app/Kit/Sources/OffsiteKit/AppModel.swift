@@ -58,14 +58,14 @@ public final class AppModel: ObservableObject {
 
     public var summary: Summary {
         if let progress { return Summary(kind: .working, text: progress.headline) }
-        guard let status else { return Summary(kind: .setup, text: "Starting…") }
-        if syncing { return Summary(kind: .working, text: "Syncing…") }
+        guard let status else { return Summary(kind: .setup, text: String(localized: "Starting…")) }
+        if syncing { return Summary(kind: .working, text: String(localized: "Syncing…")) }
         if let activity { return Summary(kind: .working, text: activity) }
         if !status.signedIn && status.drives.isEmpty {
-            return Summary(kind: .setup, text: status.remote.isEmpty ? "Choose where backups go" : "Google Drive is not reachable")
+            return Summary(kind: .setup, text: status.remote.isEmpty ? String(localized: "Choose where backups go") : String(localized: "Google Drive is not reachable"))
         }
         if status.items.isEmpty && status.phone.lastBackup == 0 {
-            return Summary(kind: .setup, text: "Add a folder to back up")
+            return Summary(kind: .setup, text: String(localized: "Add a folder to back up"))
         }
         let failing = status.items.filter { item in
             !item.paused && (!item.lastError.isEmpty || item.drives.values.contains { !$0.lastError.isEmpty })
@@ -73,13 +73,13 @@ public final class AppModel: ObservableObject {
         let sick = status.drives.filter { !$0.lastError.isEmpty }
         if !failing.isEmpty || !sick.isEmpty {
             let count = failing.count + sick.count
-            return Summary(kind: .attention, text: count == 1 ? "1 problem needs a look" : "\(count) problems need a look")
+            return Summary(kind: .attention, text: count == 1 ? String(localized: "1 problem needs a look") : String(localized: "\(count) problems need a look"))
         }
         if Self.isStale(status.items) {
-            return Summary(kind: .attention, text: "Nothing has synced for a week")
+            return Summary(kind: .attention, text: String(localized: "Nothing has synced for a week"))
         }
         let last = status.items.compactMap { Format.date($0.lastSync) }.max()
-        return Summary(kind: .ok, text: last.map { "Up to date · \(Format.ago($0))" } ?? "Ready to sync")
+        return Summary(kind: .ok, text: last.map { String(localized: "Up to date · \(Format.ago($0))") } ?? String(localized: "Ready to sync"))
     }
 
     /// Ask the engine how the running sync is going (it only reads a file).
@@ -134,9 +134,9 @@ public final class AppModel: ObservableObject {
             let results = try await engine.sync(name)
             let problems = results.flatMap { result in result.problems.map { "\(result.name): \($0)" } }
             if let first = problems.first {
-                notice = Notice(text: problems.count == 1 ? first : "\(first) (and \(problems.count - 1) more)", isError: true)
+                notice = Notice(text: problems.count == 1 ? first : String(localized: "\(first) (and \(problems.count - 1) more)"), isError: true)
             } else if results.contains(where: { $0.state == "waiting" }) {
-                notice = Notice(text: "Google Drive cannot be reached right now. It will catch up later.", isError: false)
+                notice = Notice(text: String(localized: "Google Drive cannot be reached right now. It will catch up later."), isError: false)
             } else {
                 notice = nil
             }
@@ -159,23 +159,23 @@ public final class AppModel: ObservableObject {
     }
 
     public func addFolder(_ url: URL, password: String?) async {
-        await act("Adding \(url.lastPathComponent)…") {
+        await act(String(localized: "Adding \(url.lastPathComponent)…")) {
             let added = try await self.engine.addFolder(url.path, password: password)
             let preview = added.preview
             self.notice = Notice(
-                text: "Added \(added.item.name): \(Format.count(preview.totalFiles, "file")), \(Format.bytes(preview.totalBytes)), \(preview.ignored) ignored. Scheduled backups start in 10 minutes, or now with Sync Now.",
+                text: String(localized: "Added \(added.item.name): \(Format.files(preview.totalFiles)), \(Format.bytes(preview.totalBytes)), \(preview.ignored) ignored. Scheduled backups start in 10 minutes, or now with Sync Now."),
                 isError: false)
         }
     }
 
     public func remove(_ item: Item) async {
-        await act("Removing \(item.name)…", done: "Stopped syncing \(item.name). Its copies were left in place.") {
+        await act(String(localized: "Removing \(item.name)…"), done: String(localized: "Stopped syncing \(item.name). Its copies were left in place.")) {
             try await self.engine.ok(["folder", "remove", item.name])
         }
     }
 
     public func setPaused(_ item: Item, _ paused: Bool) async {
-        await act(paused ? "Pausing…" : "Resuming…") {
+        await act(paused ? String(localized: "Pausing…") : String(localized: "Resuming…")) {
             try await self.engine.ok(["folder", paused ? "pause" : "resume", item.name])
         }
     }
@@ -194,7 +194,7 @@ public final class AppModel: ObservableObject {
     }
 
     public func restore(_ item: Item, to destination: URL, from source: RestoreSource) async {
-        await act("Restoring \(item.name)…", done: "\(item.name) was restored to \(destination.path).") {
+        await act(String(localized: "Restoring \(item.name)…"), done: String(localized: "\(item.name) was restored to \(destination.path).")) {
             switch source {
             case .google:
                 try await self.engine.ok(["folder", "restore", item.name, destination.path])
@@ -207,31 +207,31 @@ public final class AppModel: ObservableObject {
 
     /// Google sign-in in the browser; everything then goes into `folder` on Drive.
     public func signIn(folder: String) async {
-        await act("Waiting for the Google sign-in in your browser…", done: "Signed in. Files go to the Drive folder “\(folder)”.") {
+        await act(String(localized: "Waiting for the Google sign-in in your browser…"), done: String(localized: "Signed in. Files go to the Drive folder “\(folder)”.")) {
             try await self.engine.ok(["login", "--folder", folder])
         }
     }
 
     public func addDrive(_ url: URL, password: String) async {
-        await act("Setting up \(url.lastPathComponent)…", done: "\(url.lastPathComponent) is set up. It is backed up to whenever it is plugged in.") {
+        await act(String(localized: "Setting up \(url.lastPathComponent)…"), done: String(localized: "\(url.lastPathComponent) is set up. It is backed up to whenever it is plugged in.")) {
             try await self.engine.ok(["drive", "add", url.path, "--password-stdin"], input: password + "\n")
         }
     }
 
     public func removeDrive(_ name: String) async {
-        await act("Removing \(name)…", done: "Stopped using \(name). The backups on it were left in place.") {
+        await act(String(localized: "Removing \(name)…"), done: String(localized: "Stopped using \(name). The backups on it were left in place.")) {
             try await self.engine.ok(["drive", "remove", name])
         }
     }
 
     public func checkDrive(_ name: String) async {
-        await act("Checking the backups on \(name)…", done: "The backups on \(name) are in order.") {
+        await act(String(localized: "Checking the backups on \(name)…"), done: String(localized: "The backups on \(name) are in order.")) {
             try await self.engine.ok(["drive", "check", name])
         }
     }
 
     public func setAutomatic(_ on: Bool) async {
-        await act(on ? "Turning on automatic sync…" : "Turning off automatic sync…") {
+        await act(on ? String(localized: "Turning on automatic sync…") : String(localized: "Turning off automatic sync…")) {
             try await self.engine.ok(["schedule", on ? "install" : "remove"])
         }
     }
@@ -248,13 +248,13 @@ public final class AppModel: ObservableObject {
     }
 
     public func setUpPhone(password: String) async {
-        await act("Setting up the iPhone. Confirm on the phone if it asks…", done: "The iPhone is set up for encrypted backups.") {
+        await act(String(localized: "Setting up the iPhone. Confirm on the phone if it asks…"), done: String(localized: "The iPhone is set up for encrypted backups.")) {
             try await self.engine.ok(["init", "--password-stdin"], input: password + "\n")
         }
     }
 
     public func backUpPhone() async {
-        await act("Backing up the iPhone. This can take a long time…", done: "The iPhone was backed up.") {
+        await act(String(localized: "Backing up the iPhone. This can take a long time…"), done: String(localized: "The iPhone was backed up.")) {
             try await self.engine.ok(["run"])
         }
     }

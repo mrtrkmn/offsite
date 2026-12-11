@@ -8,8 +8,8 @@ enum Prompts {
     static func newPassword(title: String, message: String) -> String? {
         let first = NSSecureTextField(frame: NSRect(x: 0, y: 30, width: 260, height: 22))
         let second = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 22))
-        first.placeholderString = "Password"
-        second.placeholderString = "Repeat password"
+        first.placeholderString = String(localized: "Password")
+        second.placeholderString = String(localized: "Repeat password")
         let fields = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 52))
         fields.addSubview(first)
         fields.addSubview(second)
@@ -20,8 +20,8 @@ enum Prompts {
             alert.messageText = title
             alert.informativeText = message
             alert.accessoryView = fields
-            alert.addButton(withTitle: "OK")
-            alert.addButton(withTitle: "Cancel")
+            alert.addButton(withTitle: String(localized: "OK"))
+            alert.addButton(withTitle: String(localized: "Cancel"))
             alert.window.initialFirstResponder = first
             NSApp.activate(ignoringOtherApps: true)
             guard alert.runModal() == .alertFirstButtonReturn else { return nil }
@@ -32,7 +32,7 @@ enum Prompts {
                 return first.stringValue
             }
             second.stringValue = ""
-            alert.informativeText = "The two passwords were not the same. Please type them again."
+            alert.informativeText = String(localized: "The two passwords were not the same. Please type them again.")
         }
     }
 
@@ -43,8 +43,8 @@ enum Prompts {
         alert.messageText = title
         alert.informativeText = message
         alert.accessoryView = field
-        alert.addButton(withTitle: "OK")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: String(localized: "OK"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         alert.window.initialFirstResponder = field
         NSApp.activate(ignoringOtherApps: true)
         guard alert.runModal() == .alertFirstButtonReturn, !field.stringValue.isEmpty else { return nil }
@@ -69,9 +69,9 @@ enum Prompts {
         panel.canChooseDirectories = true
         panel.canChooseFiles = true
         panel.allowsMultipleSelection = false
-        panel.prompt = "Add"
-        panel.message = "Choose a folder or a file to keep backed up."
-        let lock = NSButton(checkboxWithTitle: "Protect with a password (encrypted before upload)", target: nil, action: nil)
+        panel.prompt = String(localized: "Add")
+        panel.message = String(localized: "Choose a folder or a file to keep backed up.")
+        let lock = NSButton(checkboxWithTitle: String(localized: "Protect with a password (encrypted before upload)"), target: nil, action: nil)
         panel.accessoryView = lock
         panel.isAccessoryViewDisclosed = true
         NSApp.activate(ignoringOtherApps: true)
@@ -81,17 +81,17 @@ enum Prompts {
             // Show what would be backed up before anything is registered.
             guard let preview = await model.previewFolder(url) else { return }
             let alert = NSAlert()
-            alert.messageText = "Add “\(url.lastPathComponent)”?"
-            alert.informativeText = "\(Format.count(preview.totalFiles, "file")), \(Format.bytes(preview.totalBytes)), \(preview.ignored) ignored. Ignore rules can still be changed before the first backup."
-            alert.addButton(withTitle: "Add")
-            alert.addButton(withTitle: "Cancel")
+            alert.messageText = String(localized: "Add “\(url.lastPathComponent)”?")
+            alert.informativeText = String(localized: "\(Format.files(preview.totalFiles)), \(Format.bytes(preview.totalBytes)), \(preview.ignored) ignored. Ignore rules can still be changed before the first backup.")
+            alert.addButton(withTitle: String(localized: "Add"))
+            alert.addButton(withTitle: String(localized: "Cancel"))
             NSApp.activate(ignoringOtherApps: true)
             guard alert.runModal() == .alertFirstButtonReturn else { return }
             var password: String?
             if locked {
                 password = newPassword(
-                    title: "Password for “\(url.lastPathComponent)”",
-                    message: "The files are encrypted with this password before they are uploaded. It is kept in your keychain. If it is lost, these backups cannot be opened by anyone.")
+                    title: String(localized: "Password for “\(url.lastPathComponent)”"),
+                    message: String(localized: "The files are encrypted with this password before they are uploaded. It is kept in your keychain. If it is lost, these backups cannot be opened by anyone."))
                 if password == nil { return }
             }
             await model.addFolder(url, password: password)
@@ -100,10 +100,10 @@ enum Prompts {
 
     static func confirmRemove(_ item: Item, _ model: AppModel) {
         let alert = NSAlert()
-        alert.messageText = "Stop syncing “\(item.name)”?"
-        alert.informativeText = "Nothing is deleted. The files on this Mac, the copy on Google Drive and the versions on external drives all stay where they are."
-        alert.addButton(withTitle: "Stop Syncing")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = String(localized: "Stop syncing “\(item.name)”?")
+        alert.informativeText = String(localized: "Nothing is deleted. The files on this Mac, the copy on Google Drive and the versions on external drives all stay where they are.")
+        alert.addButton(withTitle: String(localized: "Stop Syncing"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         NSApp.activate(ignoringOtherApps: true)
         if alert.runModal() == .alertFirstButtonReturn {
             Task { await model.remove(item) }
@@ -121,22 +121,22 @@ enum Prompts {
 
     static func addDrive(_ model: AppModel) {
         guard let url = chooseFolder(
-            prompt: "Use This Drive",
-            message: "Choose the external drive. A folder named “offsite” is created on it (or an existing “gi-backup” store is used); nothing else on the drive is touched.",
+            prompt: String(localized: "Use This Drive"),
+            message: String(localized: "Choose the external drive. A folder named “offsite” is created on it (or an existing “gi-backup” store is used); nothing else on the drive is touched."),
             startAt: "/Volumes") else { return }
         // "gi-backup" is the store folder's name from before the rename; such a store is used where it is.
         let existing = ["offsite", "gi-backup"].contains { FileManager.default.fileExists(atPath: url.appendingPathComponent("\($0)/config").path) }
         let password = existing
-            ? existingPassword(title: "Password for the backups on “\(url.lastPathComponent)”", message: "This drive already holds Offsite backups. Enter their password to keep using them.")
-            : newPassword(title: "Password for “\(url.lastPathComponent)”", message: "Everything stored on the drive is encrypted with this password. It is kept in your keychain. If it is lost, the backups on this drive cannot be opened by anyone.")
+            ? existingPassword(title: String(localized: "Password for the backups on “\(url.lastPathComponent)”"), message: String(localized: "This drive already holds Offsite backups. Enter their password to keep using them."))
+            : newPassword(title: String(localized: "Password for “\(url.lastPathComponent)”"), message: String(localized: "Everything stored on the drive is encrypted with this password. It is kept in your keychain. If it is lost, the backups on this drive cannot be opened by anyone."))
         guard let password else { return }
         Task { await model.addDrive(url, password: password) }
     }
 
     static func setUpPhone(_ model: AppModel) {
         let password = newPassword(
-            title: "iPhone backup password",
-            message: "The iPhone encrypts its backup with this password. If backup encryption is already on, enter the existing password twice. It is kept in your keychain. If it is lost, the backups cannot be opened by anyone.")
+            title: String(localized: "iPhone backup password"),
+            message: String(localized: "The iPhone encrypts its backup with this password. If backup encryption is already on, enter the existing password twice. It is kept in your keychain. If it is lost, the backups cannot be opened by anyone."))
         guard let password else { return }
         Task { await model.setUpPhone(password: password) }
     }

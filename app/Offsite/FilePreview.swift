@@ -115,7 +115,7 @@ struct PreviewCard: View {
         var parts: [String] = []
         if let kind = values?.localizedTypeDescription { parts.append(kind) }
         if let size = values?.fileSize { parts.append(Format.bytes(Int64(size))) }
-        if let changed = values?.contentModificationDate { parts.append("changed \(Format.ago(changed))") }
+        if let changed = values?.contentModificationDate { parts.append(String(localized: "changed \(Format.ago(changed))")) }
         return parts.joined(separator: " · ")
     }
 

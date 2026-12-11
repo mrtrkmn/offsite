@@ -209,8 +209,8 @@ final class AppModelTests: XCTestCase {
 
     func testTimesAndSizesReadNaturally() {
         XCTAssertTrue(Format.bytes(2_100_000_000).hasSuffix("GB"))
-        XCTAssertEqual(Format.count(1, "file"), "1 file")
-        XCTAssertTrue(Format.count(1204, "file").hasSuffix("files"))
+        XCTAssertEqual(Format.files(1), "1 file")
+        XCTAssertTrue(Format.files(1204).hasSuffix("files"))
         XCTAssertNotNil(Format.date("2026-12-03T10:00:00+00:00"))
         XCTAssertNotNil(Format.date("2026-12-03T10:00:00Z"))
         XCTAssertNotNil(Format.date("2026-12-03T13:02:24.192399Z"), "fractions of a second are tolerated")
@@ -252,7 +252,7 @@ final class AppModelTests: XCTestCase {
                              etaLimitedBy: "files", currentFile: "Projects/crawler/out/page-000123.json")
         XCTAssertEqual(p.headline, "Backing up Documents")
         XCTAssertEqual(p.place, "Item 1 of 3")
-        XCTAssertEqual(p.counts, "\(Format.number(31_204)) of \(Format.count(177_676, "file")) · \(Format.bytes(2_400_000_000)) of \(Format.bytes(11_800_000_000))")
+        XCTAssertEqual(p.counts, "\(Format.number(31_204)) of \(Format.files(177_676)) · \(Format.bytes(2_400_000_000)) of \(Format.bytes(11_800_000_000))")
         XCTAssertEqual(p.pace, "\(Format.bytes(1_234_567))/s · 210 files/min · about 11 hours left")
         XCTAssertEqual(p.fraction ?? 0, 2.4 / 11.8, accuracy: 0.0001)
         let percent = 0.2034.formatted(.percent.precision(.fractionLength(0)))
@@ -270,7 +270,7 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(p.headline, "Checking what is already on Drive…")
         let checking = LiveProgress(item: "Documents", phase: "checking", filesDone: 17_796, filesTotal: 177_719,
                                     bytesDone: 600_000, bytesTotal: 11_800_000_000, bytesPerSecond: 563, etaSeconds: 2_084_168)
-        XCTAssertEqual(checking.counts, "\(Format.number(17_796)) of \(Format.count(177_719, "file")) checked")
+        XCTAssertEqual(checking.counts, "\(Format.number(17_796)) of \(Format.files(177_719)) checked")
         XCTAssertNil(checking.pace, "no speed or time left while checking")
         XCTAssertFalse(checking.short.contains("left"))
         let drive = LiveProgress(item: "Documents", phase: "storing_on_drive", drive: "Personal", bytesDone: 1, bytesTotal: 4)

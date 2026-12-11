@@ -26,7 +26,7 @@ struct RestoreView: View {
                     Label {
                         VStack(alignment: .leading) {
                             Text(Format.full(version.time))
-                            Text("\(Format.count(version.files, "file")) · \(Format.bytes(version.bytes)) · on \(version.drive)")
+                            Text("\(Format.files(version.files)) · \(Format.bytes(version.bytes)) · on \(version.drive)")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -42,9 +42,9 @@ struct RestoreView: View {
             }
             HStack {
                 Button("Choose Folder…") {
-                    destination = Prompts.chooseFolder(prompt: "Restore Here", message: "Choose an empty folder to restore into. Existing files with the same names are replaced.")
+                    destination = Prompts.chooseFolder(prompt: String(localized: "Restore Here"), message: String(localized: "Choose an empty folder to restore into. Existing files with the same names are replaced."))
                 }
-                Text(destination?.path ?? "No folder chosen").foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                Text(destination?.path ?? String(localized: "No folder chosen")).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             }
             if let activity = model.activity {
                 HStack(spacing: 6) {

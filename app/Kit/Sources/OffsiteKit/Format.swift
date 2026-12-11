@@ -6,9 +6,10 @@ public enum Format {
         ByteCountFormatter.string(fromByteCount: count, countStyle: .file)
     }
 
-    public static func count(_ number: Int64, _ singular: String) -> String {
-        let text = NumberFormatter.localizedString(from: NSNumber(value: number), number: .decimal)
-        return "\(text) \(singular)\(number == 1 ? "" : "s")"
+    /// "1 file", "177,676 files".
+    public static func files(_ count: Int64) -> String {
+        let text = number(count)
+        return count == 1 ? String(localized: "\(text) file") : String(localized: "\(text) files")
     }
 
     /// 177676 -> "177,676" in the person's own way of writing numbers.
@@ -18,19 +19,19 @@ public enum Format {
 
     /// "1.2 MB/s".
     public static func rate(bytesPerSecond: Double) -> String {
-        "\(bytes(Int64(bytesPerSecond.rounded())))/s"
+        String(localized: "\(bytes(Int64(bytesPerSecond.rounded())))/s")
     }
 
     /// "210 files/min"; rounded so it does not flicker.
     public static func rate(filesPerMinute: Double) -> String {
         let rounded = filesPerMinute >= 100 ? (filesPerMinute / 10).rounded() * 10 : filesPerMinute.rounded()
-        return "\(number(Int64(rounded))) files/min"
+        return String(localized: "\(number(Int64(rounded))) files/min")
     }
 
     /// Time left, rounded for people: "less than a minute", "about 25 minutes",
     /// "about 11 hours", "about 3 days". Never seconds.
     public static func timeLeft(seconds: Double) -> String {
-        if seconds < 60 { return "less than a minute" }
+        if seconds < 60 { return String(localized: "less than a minute") }
         let formatter = DateComponentsFormatter()
         formatter.unitsStyle = .full
         formatter.maximumUnitCount = 1
@@ -45,7 +46,7 @@ public enum Format {
             formatter.allowedUnits = [.day]
             value = (seconds / 86_400).rounded() * 86_400
         }
-        return "about \(formatter.string(from: value) ?? "")"
+        return String(localized: "about \(formatter.string(from: value) ?? "")")
     }
 
     /// The engine writes times as 2026-12-03T10:00:00+00:00 or ...Z.
@@ -63,8 +64,8 @@ public enum Format {
 
     /// "never", "just now", "5 minutes ago", "yesterday", ...
     public static func ago(_ date: Date?, now: Date = Date()) -> String {
-        guard let date else { return "never" }
-        if now.timeIntervalSince(date) < 60 { return "just now" }
+        guard let date else { return String(localized: "never") }
+        if now.timeIntervalSince(date) < 60 { return String(localized: "just now") }
         let formatter = RelativeDateTimeFormatter()
         formatter.dateTimeStyle = .named
         return formatter.localizedString(for: date, relativeTo: now)

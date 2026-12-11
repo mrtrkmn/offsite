@@ -48,12 +48,12 @@ private struct GeneralSettings: View {
         Form {
             Section("Google Drive") {
                 LabeledContent("Account") {
-                    Text(model.status?.signedIn == true ? "Signed in" : model.status?.remote.isEmpty == false ? "Signed in, not reachable right now" : "Not signed in")
+                    Text(model.status?.signedIn == true ? String(localized: "Signed in") : model.status?.remote.isEmpty == false ? String(localized: "Signed in, not reachable right now") : String(localized: "Not signed in"))
                         .foregroundStyle(.secondary)
                 }
                 TextField("Drive folder", text: $folder, prompt: Text("macOS"))
                     .help("Everything is kept inside this folder on your Google Drive.")
-                Button(model.status?.remote.isEmpty == false ? "Use This Folder" : "Sign In with Google…") {
+                Button(model.status?.remote.isEmpty == false ? String(localized: "Use This Folder") : String(localized: "Sign In with Google…")) {
                     Task { await model.signIn(folder: folder.isEmpty ? "macOS" : folder) }
                 }
                 .disabled(model.activity != nil)
@@ -70,7 +70,7 @@ private struct GeneralSettings: View {
                         do {
                             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
                         } catch {
-                            model.notice = Notice(text: "Could not change the login item: \(error.localizedDescription)", isError: true)
+                            model.notice = Notice(text: String(localized: "Could not change the login item: \(error.localizedDescription)"), isError: true)
                             openAtLogin = SMAppService.mainApp.status == .enabled
                         }
                     }
@@ -142,9 +142,9 @@ private struct DriveSettings: View {
 
     private func detail(_ drive: Drive) -> String {
         if !drive.lastError.isEmpty { return drive.lastError }
-        let checked = drive.lastCheck.isEmpty ? "" : " · checked \(Format.ago(drive.lastCheck))"
-        if drive.connected { return "Connected · backed up \(Format.ago(drive.lastBackup))\(checked)" }
-        return "Not connected · last seen \(Format.ago(drive.lastSeen))"
+        let checked = drive.lastCheck.isEmpty ? "" : String(localized: " · checked \(Format.ago(drive.lastCheck))")
+        if drive.connected { return String(localized: "Connected · backed up \(Format.ago(drive.lastBackup))\(checked)") }
+        return String(localized: "Not connected · last seen \(Format.ago(drive.lastSeen))")
     }
 }
 
@@ -155,13 +155,13 @@ private struct PhoneSettings: View {
         Form {
             Section {
                 LabeledContent("iPhone") {
-                    Text(model.status?.phone.connected == true ? "Connected" : "Not connected").foregroundStyle(.secondary)
+                    Text(model.status?.phone.connected == true ? String(localized: "Connected") : String(localized: "Not connected")).foregroundStyle(.secondary)
                 }
                 LabeledContent("Last backup") {
                     Text(Format.ago(Format.date(seconds: model.status?.phone.lastBackup ?? 0))).foregroundStyle(.secondary)
                 }
                 HStack {
-                    Button(model.status?.phone.udid.isEmpty ?? true ? "Set Up…" : "Change Password Entry…") { Prompts.setUpPhone(model) }
+                    Button(model.status?.phone.udid.isEmpty ?? true ? String(localized: "Set Up…") : String(localized: "Change Password Entry…")) { Prompts.setUpPhone(model) }
                         .disabled(model.status?.phone.connected != true || model.activity != nil)
                     Button("Back Up Now") { Task { await model.backUpPhone() } }
                         .disabled(model.status?.phone.connected != true || model.status?.phone.udid.isEmpty ?? true || model.activity != nil)

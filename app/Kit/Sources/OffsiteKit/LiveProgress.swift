@@ -71,31 +71,31 @@ public struct LiveProgress: Codable, Equatable, Sendable {
     /// One calm line: what is being done.
     public var headline: String {
         switch phase {
-        case "scanning": return "Looking for changes in \(item)…"
-        case "checking": return "Checking what is already on Drive…"
-        case "storing_on_drive": return "Storing a version on \(drive ?? "the drive")"
-        case "finishing": return "Finishing \(item)…"
-        default: return "Backing up \(item)"
+        case "scanning": return String(localized: "Looking for changes in \(item)…")
+        case "checking": return String(localized: "Checking what is already on Drive…")
+        case "storing_on_drive": return String(localized: "Storing a version on \(drive ?? String(localized: "the drive"))")
+        case "finishing": return String(localized: "Finishing \(item)…")
+        default: return String(localized: "Backing up \(item)")
         }
     }
 
     /// "Item 1 of 3", only when several items are in this run.
     public var place: String? {
-        itemCount > 1 ? "Item \(itemIndex) of \(itemCount)" : nil
+        itemCount > 1 ? String(localized: "Item \(itemIndex) of \(itemCount)") : nil
     }
 
     /// "31,204 of 177,676 files · 2.4 GB of 11.8 GB", or while checking
     /// "17,796 of 177,719 files checked"; nil while scanning.
     public var counts: String? {
         if phase == "checking" {
-            return filesTotal > 0 ? "\(Format.number(filesDone)) of \(Format.count(filesTotal, "file")) checked" : nil
+            return filesTotal > 0 ? String(localized: "\(Format.number(filesDone)) of \(Format.files(filesTotal)) checked") : nil
         }
         var parts: [String] = []
         if filesTotal > 0 {
-            parts.append("\(Format.number(filesDone)) of \(Format.count(filesTotal, "file"))")
+            parts.append(String(localized: "\(Format.number(filesDone)) of \(Format.files(filesTotal))"))
         }
         if bytesTotal > 0 {
-            parts.append("\(Format.bytes(bytesDone)) of \(Format.bytes(bytesTotal))")
+            parts.append(String(localized: "\(Format.bytes(bytesDone)) of \(Format.bytes(bytesTotal))"))
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
@@ -109,11 +109,11 @@ public struct LiveProgress: Codable, Equatable, Sendable {
     /// Nil while checking what is already on Drive: no speed is measured then.
     public var pace: String? {
         guard ["uploading", "storing_on_drive"].contains(phase) else { return nil }
-        guard let eta = believableEta else { return "Estimating…" }
+        guard let eta = believableEta else { return String(localized: "Estimating…") }
         var parts: [String] = []
         if let rate = bytesPerSecond, rate > 0 { parts.append(Format.rate(bytesPerSecond: rate)) }
         if let rate = filesPerMinute, rate > 0, filesTotal > 0 { parts.append(Format.rate(filesPerMinute: rate)) }
-        parts.append("\(Format.timeLeft(seconds: eta)) left")
+        parts.append(String(localized: "\(Format.timeLeft(seconds: eta)) left"))
         return parts.joined(separator: " · ")
     }
 
@@ -123,7 +123,7 @@ public struct LiveProgress: Codable, Equatable, Sendable {
         if let fraction, phase != "checking" {
             parts.append(fraction.formatted(.percent.precision(.fractionLength(0))))
         }
-        if let eta = believableEta, phase != "checking" { parts.append("\(Format.timeLeft(seconds: eta)) left") }
+        if let eta = believableEta, phase != "checking" { parts.append(String(localized: "\(Format.timeLeft(seconds: eta)) left")) }
         return parts.joined(separator: " · ")
     }
 }

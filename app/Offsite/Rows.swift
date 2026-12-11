@@ -140,12 +140,12 @@ struct GoogleRow: View {
     }
 
     private var detail: String {
-        if status.remote.isEmpty { return "Not signed in" }
-        guard status.signedIn else { return "Waiting for a connection" }
+        if status.remote.isEmpty { return String(localized: "Not signed in") }
+        guard status.signedIn else { return String(localized: "Waiting for a connection") }
         if let free = status.drive?.free {
-            return "Folder “\(status.driveFolder)” · \(Format.bytes(free)) free"
+            return String(localized: "Folder “\(status.driveFolder)” · \(Format.bytes(free)) free")
         }
-        return "Folder “\(status.driveFolder)”"
+        return String(localized: "Folder “\(status.driveFolder)”")
     }
 }
 
@@ -161,9 +161,9 @@ struct DriveRow: View {
     private var detail: String {
         if !drive.lastError.isEmpty { return drive.lastError }
         if drive.connected {
-            return drive.lastBackup.isEmpty ? "Connected · no backup yet" : "Connected · backed up \(Format.ago(drive.lastBackup))"
+            return drive.lastBackup.isEmpty ? String(localized: "Connected · no backup yet") : String(localized: "Connected · backed up \(Format.ago(drive.lastBackup))")
         }
-        return drive.lastSeen.isEmpty ? "Not connected" : "Not connected · last seen \(Format.ago(drive.lastSeen))"
+        return drive.lastSeen.isEmpty ? String(localized: "Not connected") : String(localized: "Not connected · last seen \(Format.ago(drive.lastSeen))")
     }
 }
 
@@ -210,12 +210,12 @@ struct ItemRow: View {
     private var detail: String {
         if let live {
             let percent = live.fraction.map { " · \($0.formatted(.percent.precision(.fractionLength(0))))" } ?? ""
-            return live.phase == "storing_on_drive" ? "Storing on \(live.drive ?? "drive")\(percent)" : "Backing up\(percent)"
+            return live.phase == "storing_on_drive" ? String(localized: "Storing on \(live.drive ?? String(localized: "drive"))\(percent)") : String(localized: "Backing up\(percent)")
         }
-        if item.paused { return "Paused" }
+        if item.paused { return String(localized: "Paused") }
         if let problem { return problem }
-        guard let lastSync else { return "Not synced yet" }
-        return "\(Format.count(item.files, "file")) · \(Format.bytes(item.bytes)) · \(Format.ago(lastSync))"
+        guard let lastSync else { return String(localized: "Not synced yet") }
+        return "\(Format.files(item.files)) · \(Format.bytes(item.bytes)) · \(Format.ago(lastSync))"
     }
 
     var body: some View {
@@ -255,7 +255,7 @@ struct ItemRow: View {
         .onHover { inside in
             if isFile { FilePreview.shared.hover(inside ? URL(fileURLWithPath: item.path) : nil) }
         }
-        .help(isFile ? "Click to open" : isOpen ? "Click to close" : "Click to see what is inside")
+        .help(isFile ? String(localized: "Click to open") : isOpen ? String(localized: "Click to close") : String(localized: "Click to see what is inside"))
         .contextMenu { actions }
         if isOpen && !isFile {
             FolderContents(item: item, folder: "", depth: 1)
@@ -264,7 +264,7 @@ struct ItemRow: View {
 
     @ViewBuilder private var actions: some View {
         Button("Sync Now") { Task { await model.syncNow(item.name) } }
-        Button(item.paused ? "Resume" : "Pause") { Task { await model.setPaused(item, !item.paused) } }
+        Button(item.paused ? String(localized: "Resume") : String(localized: "Pause")) { Task { await model.setPaused(item, !item.paused) } }
         Divider()
         Button("Restore…", action: restore)
         Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: item.path)]) }
@@ -295,9 +295,9 @@ struct PhoneRow: View {
     }
 
     private var detail: String {
-        guard isSetUp else { return phone.connected ? "Connected · not set up" : "Not set up" }
-        let last = "Last backup \(Format.ago(Format.date(seconds: phone.lastBackup)))"
-        return phone.connected ? "\(last) · connected" : last
+        guard isSetUp else { return phone.connected ? String(localized: "Connected · not set up") : String(localized: "Not set up") }
+        let last = String(localized: "Last backup \(Format.ago(Format.date(seconds: phone.lastBackup)))")
+        return phone.connected ? String(localized: "\(last) · connected") : last
     }
 }
 
@@ -343,17 +343,17 @@ struct FolderContents: View {
                     }
                 }
                 if entries.isEmpty {
-                    note("Nothing is backed up from here")
+                    note(String(localized: "Nothing is backed up from here"))
                 } else if entries.count > Self.limit {
                     Button {
                         NSWorkspace.shared.open(here)
                     } label: {
-                        note("\(entries.count - Self.limit) more… Show in Finder")
+                        note(String(localized: "\(entries.count - Self.limit) more… Show in Finder"))
                     }
                     .buttonStyle(.plain)
                 }
             } else {
-                note("Loading…")
+                note(String(localized: "Loading…"))
             }
         }
         .task(id: item.lastSync) { entries = await model.files(of: item, in: folder) }

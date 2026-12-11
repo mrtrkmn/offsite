@@ -42,7 +42,7 @@ struct ProgressCard: View {
                     .help(file)
             }
             if progress.lastErrorCount > 0 {
-                Label(progress.lastErrorCount == 1 ? "1 file had a problem and is tried again" : "\(Format.number(progress.lastErrorCount)) files had problems and are tried again",
+                Label(progress.lastErrorCount == 1 ? String(localized: "1 file had a problem and is tried again") : String(localized: "\(Format.number(progress.lastErrorCount)) files had problems and are tried again"),
                       systemImage: "exclamationmark.triangle.fill")
                     .font(.system(size: 11))
                     .foregroundStyle(.orange)

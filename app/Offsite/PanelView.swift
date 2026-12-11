@@ -21,14 +21,14 @@ struct PanelView: View {
             }
             if let status = model.status {
                 rule
-                SectionTitle("Destinations")
+                SectionTitle(String(localized: "Destinations"))
                 GoogleRow(status: status) { settings() }
                 ForEach(status.drives) { DriveRow(drive: $0) }
                 if status.drives.isEmpty {
-                    PlainRow(symbol: "externaldrive.badge.plus", title: "Add an external drive…") { settings() }
+                    PlainRow(symbol: "externaldrive.badge.plus", title: String(localized: "Add an external drive…")) { settings() }
                 }
                 rule
-                SectionTitle("Backed up")
+                SectionTitle(String(localized: "Backed up"))
                 ScrollView {
                     VStack(spacing: 0) {
                         ForEach(status.items) { item in
@@ -41,15 +41,15 @@ struct PanelView: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
             rule
-            PlainRow(symbol: "plus", title: "Add Folder or File…") { Prompts.addFolder(model) }
-            PlainRow(symbol: "line.3.horizontal.decrease", title: "Ignore Rules…") { Prompts.openIgnoreRules(model) }
+            PlainRow(symbol: "plus", title: String(localized: "Add Folder or File…")) { Prompts.addFolder(model) }
+            PlainRow(symbol: "line.3.horizontal.decrease", title: String(localized: "Ignore Rules…")) { Prompts.openIgnoreRules(model) }
             #if canImport(Sparkle)
             if Updates.isActive {
-                PlainRow(symbol: "arrow.down.circle", title: "Check for Updates…") { Updates.shared.check() }
+                PlainRow(symbol: "arrow.down.circle", title: String(localized: "Check for Updates…")) { Updates.shared.check() }
             }
             #endif
-            PlainRow(symbol: "gearshape", title: "Settings…") { settings() }
-            PlainRow(symbol: "power", title: "Quit Offsite") { NSApp.terminate(nil) }
+            PlainRow(symbol: "gearshape", title: String(localized: "Settings…")) { settings() }
+            PlainRow(symbol: "power", title: String(localized: "Quit Offsite")) { NSApp.terminate(nil) }
                 .padding(.bottom, 6)
         }
         .frame(width: 340)

@@ -1,0 +1,1746 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    " · checked %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · %@ denetlendi"
+          }
+        }
+      }
+    },
+    "%@ (and %lld more)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (ve %lld sorun daha)"
+          }
+        }
+      }
+    },
+    "%@ file" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ dosya"
+          }
+        }
+      }
+    },
+    "%@ files" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ dosya"
+          }
+        }
+      }
+    },
+    "%@ files had problems and are tried again" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ dosyada sorun çıktı, yeniden deneniyor"
+          }
+        }
+      }
+    },
+    "%@ files/min" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ dosya/dk"
+          }
+        }
+      }
+    },
+    "%@ is set up. It is backed up to whenever it is plugged in." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ayarlandı. Her takıldığında bu diske yedek alınır."
+          }
+        }
+      }
+    },
+    "%@ left" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kaldı"
+          }
+        }
+      }
+    },
+    "%@ of %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ / %@"
+          }
+        }
+      }
+    },
+    "%@ of %@ checked" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ / %@ denetlendi"
+          }
+        }
+      }
+    },
+    "%@ of %@ used" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kullanılan: %@ / %@"
+          }
+        }
+      }
+    },
+    "%@ was restored to %@." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ geri yüklendi: %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@ · on %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · %@ · %@ üzerinde"
+          }
+        }
+      }
+    },
+    "%@ · connected" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · bağlı"
+          }
+        }
+      }
+    },
+    "%@, %@, %lld ignored. Ignore rules can still be changed before the first backup." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %@, yok sayılan: %lld. Yok sayma kurallarını ilk yedekten önce hâlâ değiştirebilirsin."
+          }
+        }
+      }
+    },
+    "%@/s" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@/sn"
+          }
+        }
+      }
+    },
+    "%lld more… Show in Finder" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld öğe daha var… Finder'da göster"
+          }
+        }
+      }
+    },
+    "%lld problems need a look" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sorun var"
+          }
+        }
+      }
+    },
+    "1 file had a problem and is tried again" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 dosyada sorun çıktı, yeniden deneniyor"
+          }
+        }
+      }
+    },
+    "1 problem needs a look" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 sorun var"
+          }
+        }
+      }
+    },
+    "Account" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hesap"
+          }
+        }
+      }
+    },
+    "Actions" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İşlemler"
+          }
+        }
+      }
+    },
+    "Add" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekle"
+          }
+        }
+      }
+    },
+    "Add Drive…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disk Ekle…"
+          }
+        }
+      }
+    },
+    "Add Folder or File…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klasör ya da Dosya Ekle…"
+          }
+        }
+      }
+    },
+    "Add a folder to back up" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yedeklenecek bir klasör ekle"
+          }
+        }
+      }
+    },
+    "Add an external drive…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Harici disk ekle…"
+          }
+        }
+      }
+    },
+    "Add “%@”?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” eklensin mi?"
+          }
+        }
+      }
+    },
+    "Added %@: %@, %@, %lld ignored. Scheduled backups start in 10 minutes, or now with Sync Now." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ eklendi: %@, %@, yok sayılan: %lld. Zamanlanmış yedekler 10 dakika içinde başlar. Hemen başlatmak için Şimdi Eşzamanla'ya bas."
+          }
+        }
+      }
+    },
+    "Adding %@…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ekleniyor…"
+          }
+        }
+      }
+    },
+    "Automatic" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otomatik"
+          }
+        }
+      }
+    },
+    "Back Up Now" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şimdi Yedekle"
+          }
+        }
+      }
+    },
+    "Backed up" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yedeklenenler"
+          }
+        }
+      }
+    },
+    "Backing up %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ yedekleniyor"
+          }
+        }
+      }
+    },
+    "Backing up the iPhone. This can take a long time…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone yedekleniyor. Bu uzun sürebilir…"
+          }
+        }
+      }
+    },
+    "Backing up%@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yedekleniyor%@"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vazgeç"
+          }
+        }
+      }
+    },
+    "Change Password Entry…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parola Kaydını Değiştir…"
+          }
+        }
+      }
+    },
+    "Check" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denetle"
+          }
+        }
+      }
+    },
+    "Check Now" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şimdi Denetle"
+          }
+        }
+      }
+    },
+    "Check for Updates…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Güncellemeleri Denetle…"
+          }
+        }
+      }
+    },
+    "Check for updates every day" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her gün güncellemeleri denetle"
+          }
+        }
+      }
+    },
+    "Checking the backups on %@…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ üzerindeki yedekler denetleniyor…"
+          }
+        }
+      }
+    },
+    "Checking what is already on Drive…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drive'da olanlar denetleniyor…"
+          }
+        }
+      }
+    },
+    "Choose Folder…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klasör Seç…"
+          }
+        }
+      }
+    },
+    "Choose a folder or a file to keep backed up." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yedeklenecek klasörü ya da dosyayı seç."
+          }
+        }
+      }
+    },
+    "Choose an empty folder to restore into. Existing files with the same names are replaced." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geri yüklenecek boş bir klasör seç. Aynı adlı dosyalar varsa yenileriyle değiştirilir."
+          }
+        }
+      }
+    },
+    "Choose the external drive. A folder named “offsite” is created on it (or an existing “gi-backup” store is used); nothing else on the drive is touched." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Harici diski seç. Diskte “offsite” adlı bir klasör açılır (varsa eski “gi-backup” deposu kullanılır). Diskteki başka hiçbir şeye dokunulmaz."
+          }
+        }
+      }
+    },
+    "Choose where backups go" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yedek hedefini seç"
+          }
+        }
+      }
+    },
+    "Click the file to open it" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açmak için dosyaya tıkla"
+          }
+        }
+      }
+    },
+    "Click to close" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapatmak için tıkla"
+          }
+        }
+      }
+    },
+    "Click to open" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açmak için tıkla"
+          }
+        }
+      }
+    },
+    "Click to see what is inside" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İçindekileri görmek için tıkla"
+          }
+        }
+      }
+    },
+    "Close" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapat"
+          }
+        }
+      }
+    },
+    "Connect the iPhone by cable, unlock it and tap Trust. The iPhone encrypts the backup itself before it reaches the Mac; WhatsApp chats and media are part of it. A full backup needs as much free space as the phone uses." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone'u kabloyla bağla, kilidini aç ve Güven'e dokun. iPhone yedeği Mac'e ulaşmadan önce kendisi şifreler. WhatsApp sohbetleri ve medyası da yedeğe girer. Tam bir yedek için telefonda kullanılan kadar boş alan gerekir."
+          }
+        }
+      }
+    },
+    "Connected" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlı"
+          }
+        }
+      }
+    },
+    "Connected · backed up %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlı · %@ yedeklendi"
+          }
+        }
+      }
+    },
+    "Connected · backed up %@%@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlı · %@ yedeklendi%@"
+          }
+        }
+      }
+    },
+    "Connected · no backup yet" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlı · henüz yedek yok"
+          }
+        }
+      }
+    },
+    "Connected · not set up" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlı · ayarlanmadı"
+          }
+        }
+      }
+    },
+    "Could not change the login item: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giriş öğesi değiştirilemedi: %@"
+          }
+        }
+      }
+    },
+    "Destinations" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hedefler"
+          }
+        }
+      }
+    },
+    "Dismiss" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapat"
+          }
+        }
+      }
+    },
+    "Drive folder" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drive klasörü"
+          }
+        }
+      }
+    },
+    "Drives" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diskler"
+          }
+        }
+      }
+    },
+    "Each drive holds an encrypted backup with earlier versions: hourly for a day, daily for a month, monthly for a year. A drive is backed up to whenever it is plugged in. Removing a drive here leaves its backups on the drive." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her diskte önceki sürümleriyle birlikte şifreli bir yedek durur: bir gün boyunca saatlik, bir ay boyunca günlük, bir yıl boyunca aylık. Disk her takıldığında ona yedek alınır. Diski buradan kaldırırsan yedekleri diskte kalır."
+          }
+        }
+      }
+    },
+    "Encrypted before upload" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yüklenmeden önce şifrelenir"
+          }
+        }
+      }
+    },
+    "Estimating…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hesaplanıyor…"
+          }
+        }
+      }
+    },
+    "Everything is kept inside this folder on your Google Drive." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her şey Google Drive'ındaki bu klasörde durur."
+          }
+        }
+      }
+    },
+    "Everything stored on the drive is encrypted with this password. It is kept in your keychain. If it is lost, the backups on this drive cannot be opened by anyone." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diske kaydedilen her şey bu parolayla şifrelenir. Parola anahtar zincirinde saklanır. Kaybolursa bu diskteki yedekleri kimse açamaz."
+          }
+        }
+      }
+    },
+    "External drives" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Harici diskler"
+          }
+        }
+      }
+    },
+    "Finishing %@…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tamamlanıyor…"
+          }
+        }
+      }
+    },
+    "Folder “%@”" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” klasörü"
+          }
+        }
+      }
+    },
+    "Folder “%@” · %@ free" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” klasörü · %@ boş"
+          }
+        }
+      }
+    },
+    "General" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genel"
+          }
+        }
+      }
+    },
+    "Google Drive" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive"
+          }
+        }
+      }
+    },
+    "Google Drive cannot be reached right now. It will catch up later." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive'a şu an ulaşılamıyor. Bağlantı gelince eksikler tamamlanır."
+          }
+        }
+      }
+    },
+    "Google Drive is not reachable" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive'a ulaşılamıyor"
+          }
+        }
+      }
+    },
+    "Google Drive · current copy" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive · güncel kopya"
+          }
+        }
+      }
+    },
+    "Ignore Rules…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yok Sayma Kuralları…"
+          }
+        }
+      }
+    },
+    "Item %lld of %lld" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öğe %lld / %lld"
+          }
+        }
+      }
+    },
+    "Last backup" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son yedek"
+          }
+        }
+      }
+    },
+    "Last backup %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son yedek: %@"
+          }
+        }
+      }
+    },
+    "Loading…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yükleniyor…"
+          }
+        }
+      }
+    },
+    "Looking for changes in %@…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ içindeki değişiklikler aranıyor…"
+          }
+        }
+      }
+    },
+    "No external drive is set up yet." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Henüz harici disk ayarlanmadı."
+          }
+        }
+      }
+    },
+    "No folder chosen" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klasör seçilmedi"
+          }
+        }
+      }
+    },
+    "Not connected" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlı değil"
+          }
+        }
+      }
+    },
+    "Not connected · last seen %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlı değil · en son %@ görüldü"
+          }
+        }
+      }
+    },
+    "Not set up" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarlanmadı"
+          }
+        }
+      }
+    },
+    "Not signed in" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giriş yapılmadı"
+          }
+        }
+      }
+    },
+    "Not synced yet" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Henüz eşzamanlanmadı"
+          }
+        }
+      }
+    },
+    "Nothing has synced for a week" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir haftadır hiçbir şey eşzamanlanmadı"
+          }
+        }
+      }
+    },
+    "Nothing is backed up from here" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buradan hiçbir şey yedeklenmiyor"
+          }
+        }
+      }
+    },
+    "Nothing is deleted. The files on this Mac, the copy on Google Drive and the versions on external drives all stay where they are." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiçbir şey silinmez. Bu Mac'teki dosyalar, Google Drive'daki kopya ve harici disklerdeki sürümler olduğu yerde kalır."
+          }
+        }
+      }
+    },
+    "Notify me when a sync fails or nothing has synced for a week" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eşzamanlama başarısız olursa ya da bir hafta boyunca hiçbir şey eşzamanlanmazsa bildir"
+          }
+        }
+      }
+    },
+    "OK" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamam"
+          }
+        }
+      }
+    },
+    "Offsite" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offsite"
+          }
+        }
+      }
+    },
+    "Offsite asks before it installs an update." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offsite bir güncellemeyi kurmadan önce sorar."
+          }
+        }
+      }
+    },
+    "Offsite: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offsite: %@"
+          }
+        }
+      }
+    },
+    "Open" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aç"
+          }
+        }
+      }
+    },
+    "Open Offsite at login" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offsite'ı girişte aç"
+          }
+        }
+      }
+    },
+    "Password" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parola"
+          }
+        }
+      }
+    },
+    "Password for the backups on “%@”" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” üzerindeki yedeklerin parolası"
+          }
+        }
+      }
+    },
+    "Password for “%@”" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” için parola"
+          }
+        }
+      }
+    },
+    "Pause" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duraklat"
+          }
+        }
+      }
+    },
+    "Paused" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duraklatıldı"
+          }
+        }
+      }
+    },
+    "Pausing…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duraklatılıyor…"
+          }
+        }
+      }
+    },
+    "Protect with a password (encrypted before upload)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parolayla koru (yüklenmeden önce şifrelenir)"
+          }
+        }
+      }
+    },
+    "Quit Offsite" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offsite'tan Çık"
+          }
+        }
+      }
+    },
+    "Ready to sync" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eşzamanlamaya hazır"
+          }
+        }
+      }
+    },
+    "Remove" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaldır"
+          }
+        }
+      }
+    },
+    "Removing %@…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kaldırılıyor…"
+          }
+        }
+      }
+    },
+    "Repeat password" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parolayı yeniden yaz"
+          }
+        }
+      }
+    },
+    "Restore" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geri Yükle"
+          }
+        }
+      }
+    },
+    "Restore Here" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buraya Geri Yükle"
+          }
+        }
+      }
+    },
+    "Restore “%@”" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geri yükle: “%@”"
+          }
+        }
+      }
+    },
+    "Restore…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geri Yükle…"
+          }
+        }
+      }
+    },
+    "Restoring %@…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ geri yükleniyor…"
+          }
+        }
+      }
+    },
+    "Resume" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sürdür"
+          }
+        }
+      }
+    },
+    "Resuming…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sürdürülüyor…"
+          }
+        }
+      }
+    },
+    "Set Up…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarla…"
+          }
+        }
+      }
+    },
+    "Setting up %@…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ayarlanıyor…"
+          }
+        }
+      }
+    },
+    "Setting up the iPhone. Confirm on the phone if it asks…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone ayarlanıyor. Telefon sorarsa onayla…"
+          }
+        }
+      }
+    },
+    "Settings…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarlar…"
+          }
+        }
+      }
+    },
+    "Show in Finder" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finder'da Göster"
+          }
+        }
+      }
+    },
+    "Sign In with Google…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google ile Giriş Yap…"
+          }
+        }
+      }
+    },
+    "Sign In…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giriş Yap…"
+          }
+        }
+      }
+    },
+    "Sign-in opens in your browser. Offsite can only see the files it creates itself." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giriş tarayıcında açılır. Offsite yalnızca kendi oluşturduğu dosyaları görebilir."
+          }
+        }
+      }
+    },
+    "Signed in" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giriş yapıldı"
+          }
+        }
+      }
+    },
+    "Signed in, not reachable right now" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giriş yapıldı, şu an ulaşılamıyor"
+          }
+        }
+      }
+    },
+    "Signed in. Files go to the Drive folder “%@”." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giriş yapıldı. Dosyalar Drive'daki “%@” klasörüne gider."
+          }
+        }
+      }
+    },
+    "Starting…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başlıyor…"
+          }
+        }
+      }
+    },
+    "Stop Syncing" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eşzamanlamayı Durdur"
+          }
+        }
+      }
+    },
+    "Stop Syncing…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eşzamanlamayı Durdur…"
+          }
+        }
+      }
+    },
+    "Stop syncing “%@”?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” için eşzamanlama durdurulsun mu?"
+          }
+        }
+      }
+    },
+    "Stopped syncing %@. Its copies were left in place." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ artık eşzamanlanmıyor. Kopyaları yerinde bırakıldı."
+          }
+        }
+      }
+    },
+    "Stopped using %@. The backups on it were left in place." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ artık kullanılmıyor. Üzerindeki yedekler yerinde bırakıldı."
+          }
+        }
+      }
+    },
+    "Storing a version on %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sürüm kaydediliyor: %@"
+          }
+        }
+      }
+    },
+    "Storing on %@%@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydediliyor: %@%@"
+          }
+        }
+      }
+    },
+    "Sync Now" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şimdi Eşzamanla"
+          }
+        }
+      }
+    },
+    "Sync every hour, and when a drive is plugged in" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her saat ve bir disk takıldığında eşzamanla"
+          }
+        }
+      }
+    },
+    "Syncing…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eşzamanlanıyor…"
+          }
+        }
+      }
+    },
+    "The Offsite engine could not be started: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offsite motoru başlatılamadı: %@"
+          }
+        }
+      }
+    },
+    "The backups on %@ are in order." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ üzerindeki yedekler sağlam."
+          }
+        }
+      }
+    },
+    "The engine answered in a way this app does not understand (%@)." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motorun yanıtı anlaşılamadı (%@)."
+          }
+        }
+      }
+    },
+    "The engine stopped with code %d." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motor %d koduyla durdu."
+          }
+        }
+      }
+    },
+    "The files are encrypted with this password before they are uploaded. It is kept in your keychain. If it is lost, these backups cannot be opened by anyone." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosyalar yüklenmeden önce bu parolayla şifrelenir. Parola anahtar zincirinde saklanır. Kaybolursa bu yedekleri kimse açamaz."
+          }
+        }
+      }
+    },
+    "The iPhone encrypts its backup with this password. If backup encryption is already on, enter the existing password twice. It is kept in your keychain. If it is lost, the backups cannot be opened by anyone." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone yedeğini bu parolayla şifreler. Yedek şifrelemesi zaten açıksa var olan parolayı iki kez gir. Parola anahtar zincirinde saklanır. Kaybolursa yedekleri kimse açamaz."
+          }
+        }
+      }
+    },
+    "The iPhone is set up for encrypted backups." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone şifreli yedek için ayarlandı."
+          }
+        }
+      }
+    },
+    "The iPhone was backed up." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone yedeklendi."
+          }
+        }
+      }
+    },
+    "The two passwords were not the same. Please type them again." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İki parola aynı değil. Yeniden yaz."
+          }
+        }
+      }
+    },
+    "This drive already holds Offsite backups. Enter their password to keep using them." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu diskte zaten Offsite yedekleri var. Kullanmaya devam etmek için parolalarını gir."
+          }
+        }
+      }
+    },
+    "Turning off automatic sync…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otomatik eşzamanlama kapatılıyor…"
+          }
+        }
+      }
+    },
+    "Turning on automatic sync…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otomatik eşzamanlama açılıyor…"
+          }
+        }
+      }
+    },
+    "Up to date · %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Güncel · %@"
+          }
+        }
+      }
+    },
+    "Updates" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Güncellemeler"
+          }
+        }
+      }
+    },
+    "Use This Drive" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu Diski Kullan"
+          }
+        }
+      }
+    },
+    "Use This Folder" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu Klasörü Kullan"
+          }
+        }
+      }
+    },
+    "Waiting for a connection" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlantı bekleniyor"
+          }
+        }
+      }
+    },
+    "Waiting for the Google sign-in in your browser…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarayıcıda Google girişi bekleniyor…"
+          }
+        }
+      }
+    },
+    "about %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yaklaşık %@"
+          }
+        }
+      }
+    },
+    "changed %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ değişti"
+          }
+        }
+      }
+    },
+    "drive" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "harici disk"
+          }
+        }
+      }
+    },
+    "failed" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "başarısız"
+          }
+        }
+      }
+    },
+    "iPhone" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone"
+          }
+        }
+      }
+    },
+    "iPhone Settings…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone Ayarları…"
+          }
+        }
+      }
+    },
+    "iPhone backup" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone yedeği"
+          }
+        }
+      }
+    },
+    "iPhone backup password" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone yedek parolası"
+          }
+        }
+      }
+    },
+    "just now" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "az önce"
+          }
+        }
+      }
+    },
+    "less than a minute" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bir dakikadan az"
+          }
+        }
+      }
+    },
+    "macOS" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS"
+          }
+        }
+      }
+    },
+    "never" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hiç"
+          }
+        }
+      }
+    },
+    "the drive" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "harici disk"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -123,9 +123,9 @@ public struct SyncResult: Codable, Equatable, Sendable {
 
     public var problems: [String] {
         var found: [String] = []
-        if state == "failed" { found.append(error ?? "failed") }
+        if state == "failed" { found.append(error ?? String(localized: "failed")) }
         for drive in drives ?? [] where drive.state == "failed" {
-            found.append("\(drive.drive): \(drive.error ?? "failed")")
+            found.append("\(drive.drive): \(drive.error ?? String(localized: "failed"))")
         }
         return found
     }

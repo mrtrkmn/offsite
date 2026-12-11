@@ -35,7 +35,7 @@ public struct Engine: Sendable {
         /// The engine's own words for what went wrong, without the terminal prefix.
         public var failure: EngineError {
             let lines = stderr.split(whereSeparator: \.isNewline).map(String.init)
-            let line = lines.last { $0.hasPrefix("offsite: error: ") } ?? lines.last ?? "The engine stopped with code \(code)."
+            let line = lines.last { $0.hasPrefix("offsite: error: ") } ?? lines.last ?? String(localized: "The engine stopped with code \(code).")
             return EngineError(message: line.replacingOccurrences(of: "offsite: error: ", with: ""))
         }
     }
@@ -57,7 +57,7 @@ public struct Engine: Sendable {
                     do {
                         try process.run()
                     } catch {
-                        continuation.resume(throwing: EngineError(message: "The Offsite engine could not be started: \(error.localizedDescription)"))
+                        continuation.resume(throwing: EngineError(message: String(localized: "The Offsite engine could not be started: \(error.localizedDescription)")))
                         return
                     }
                     if let input {
@@ -94,7 +94,7 @@ public struct Engine: Sendable {
         do {
             return try JSONDecoder().decode(type, from: output.stdout)
         } catch {
-            throw EngineError(message: "The engine answered in a way this app does not understand (\(error.localizedDescription)).")
+            throw EngineError(message: String(localized: "The engine answered in a way this app does not understand (\(error.localizedDescription))."))
         }
     }
 
