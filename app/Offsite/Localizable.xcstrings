@@ -971,6 +971,16 @@
         }
       }
     },
+    "Not Now" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şimdi Değil"
+          }
+        }
+      }
+    },
     "Not connected" : {
       "localizations" : {
         "tr" : {
@@ -1127,6 +1137,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Offsite'ı girişte aç"
+          }
+        }
+      }
+    },
+    "Open Offsite when you log in, so backups run every hour?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yedekler saatte bir alınsın diye Offsite girişte açılsın mı?"
+          }
+        }
+      }
+    },
+    "Open at Login" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Girişte Aç"
           }
         }
       }

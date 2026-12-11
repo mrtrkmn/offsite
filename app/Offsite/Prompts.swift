@@ -1,5 +1,6 @@
 import AppKit
 import OffsiteKit
+import ServiceManagement
 
 /// The small system dialogs the app needs: choosing files and typing passwords.
 @MainActor
@@ -95,8 +96,30 @@ enum Prompts {
                 if password == nil { return }
             }
             await model.addFolder(url, password: password)
+            #if APPSTORE
+            if model.status?.items.contains(where: { $0.path == url.path }) == true {
+                askToOpenAtLogin()
+            }
+            #endif
         }
     }
+
+    #if APPSTORE
+    /// Backups run only while the app is open, so ask once, after the first
+    /// folder is added, whether it should open at login.
+    static func askToOpenAtLogin() {
+        guard !UserDefaults.standard.bool(forKey: "askedOpenAtLogin") else { return }
+        UserDefaults.standard.set(true, forKey: "askedOpenAtLogin")
+        guard SMAppService.mainApp.status != .enabled else { return }
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Open Offsite when you log in, so backups run every hour?")
+        alert.addButton(withTitle: String(localized: "Open at Login"))
+        alert.addButton(withTitle: String(localized: "Not Now"))
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        try? SMAppService.mainApp.register()
+    }
+    #endif
 
     /// Point an item at its folder's new place (App Store build: the sandbox
     /// only reaches what the person chose).

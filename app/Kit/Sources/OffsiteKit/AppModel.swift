@@ -47,10 +47,12 @@ public final class AppModel: ObservableObject {
     /// The folders and drives the person chose; nil outside the sandbox.
     public let bookmarks: Bookmarks?
     private var bookmarkProblems: [String: BookmarkProblem] = [:]
+    public let schedule: ScheduleMode
 
-    public init(engine: Engine, bookmarks: Bookmarks? = nil) {
+    public init(engine: Engine, bookmarks: Bookmarks? = nil, schedule: ScheduleMode = .launchd) {
         self.engine = engine
         self.bookmarks = bookmarks
+        self.schedule = schedule
     }
 
     /// Open the remembered folders and drives again: at launch and whenever a
@@ -282,10 +284,46 @@ public final class AppModel: ObservableObject {
         }
     }
 
-    public func setAutomatic(_ on: Bool) async {
-        await act(on ? String(localized: "Turning on automatic sync…") : String(localized: "Turning off automatic sync…")) {
-            try await self.engine.ok(["schedule", on ? "install" : "remove"])
+    /// Whether backups run every hour and when a drive is plugged in.
+    public var isAutomatic: Bool {
+        switch schedule {
+        case .launchd: status?.schedule.installed ?? false
+        // On unless the person turned it off: the app only runs while open.
+        case let .inApp(defaults): defaults.object(forKey: "automatic") as? Bool ?? true
         }
+    }
+
+    public func setAutomatic(_ on: Bool) async {
+        switch schedule {
+        case .launchd:
+            await act(on ? String(localized: "Turning on automatic sync…") : String(localized: "Turning off automatic sync…")) {
+                try await self.engine.ok(["schedule", on ? "install" : "remove"])
+            }
+        case let .inApp(defaults):
+            objectWillChange.send()
+            defaults.set(on, forKey: "automatic")
+        }
+    }
+
+    /// When the app's own hourly run last went (App Store build).
+    public var lastScheduledRun: Date? {
+        guard case let .inApp(defaults) = schedule else { return nil }
+        return defaults.object(forKey: "lastScheduledRun") as? Date
+    }
+
+    /// One automatic run, as launchd would start it: the hourly one, or the
+    /// one for a drive that was just plugged in. The engine decides what is
+    /// due and records its own results and errors.
+    public func runScheduled(mounted: Bool, now: Date = Date()) async {
+        guard !syncing else { return }
+        syncing = true
+        _ = try? await engine.run(mounted ? ["auto", "--mounted"] : ["auto"])
+        syncing = false
+        // A drive run backs up to drives only; it does not count as the hourly run.
+        if !mounted, case let .inApp(defaults) = schedule {
+            defaults.set(now, forKey: "lastScheduledRun")
+        }
+        await refresh()
     }
 
     /// The file with ignore rules for all items, created if needed.

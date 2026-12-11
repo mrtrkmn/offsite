@@ -88,7 +88,7 @@ private struct GeneralSettings: View {
             }
             Section("Automatic") {
                 Toggle("Sync every hour, and when a drive is plugged in", isOn: Binding(
-                    get: { model.status?.schedule.installed ?? false },
+                    get: { model.isAutomatic },
                     set: { on in Task { await model.setAutomatic(on) } }))
                 Toggle("Open Offsite at login", isOn: $openAtLogin)
                     .onChange(of: openAtLogin) { _, on in
