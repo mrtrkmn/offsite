@@ -118,9 +118,11 @@ public struct Engine: Sendable {
         throw output.failure
     }
 
-    public func addFolder(_ path: String, password: String?) async throws -> Added {
+    /// `name`: the item's name; the engine picks one from the path when nil.
+    public func addFolder(_ path: String, name: String? = nil, password: String?) async throws -> Added {
         let lock = password == nil ? [] : ["--lock", "--password-stdin"]
-        return try await json(Added.self, ["folder", "add", path] + lock, input: password.map { $0 + "\n" })
+        let named = name.map { ["--name", $0] } ?? []
+        return try await json(Added.self, ["folder", "add", path] + named + lock, input: password.map { $0 + "\n" })
     }
 
     /// What adding `path` would back up; nothing is registered.

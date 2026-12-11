@@ -98,6 +98,23 @@ enum Prompts {
         }
     }
 
+    /// Point an item at its folder's new place (App Store build: the sandbox
+    /// only reaches what the person chose).
+    static func chooseAgain(_ item: Item, _ model: AppModel) {
+        guard let url = chooseFolder(
+            prompt: String(localized: "Choose"),
+            message: String(localized: "Choose where “\(item.name)” is now."),
+            startAt: (item.path as NSString).deletingLastPathComponent, files: true) else { return }
+        var password: String?
+        if item.locked {
+            password = existingPassword(
+                title: String(localized: "Password for “\(item.name)”"),
+                message: String(localized: "Enter the password its backups are protected with."))
+            if password == nil { return }
+        }
+        Task { await model.relink(item, to: url, password: password) }
+    }
+
     static func confirmRemove(_ item: Item, _ model: AppModel) {
         let alert = NSAlert()
         alert.messageText = String(localized: "Stop syncing “\(item.name)”?")

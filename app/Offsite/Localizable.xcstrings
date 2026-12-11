@@ -61,6 +61,16 @@
         }
       }
     },
+    "%@ is backed up from %@ now." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ artık %2$@ konumundan yedekleniyor."
+          }
+        }
+      }
+    },
     "%@ is set up. It is backed up to whenever it is plugged in." : {
       "localizations" : {
         "tr" : {
@@ -441,6 +451,26 @@
         }
       }
     },
+    "Choose" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seç"
+          }
+        }
+      }
+    },
+    "Choose Folder Again…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klasörü Yeniden Seç…"
+          }
+        }
+      }
+    },
     "Choose Folder…" : {
       "localizations" : {
         "tr" : {
@@ -497,6 +527,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yedek hedefini seç"
+          }
+        }
+      }
+    },
+    "Choose where “%@” is now." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” öğesinin şimdiki yerini seç."
           }
         }
       }
@@ -667,6 +707,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yüklenmeden önce şifrelenir"
+          }
+        }
+      }
+    },
+    "Enter the password its backups are protected with." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yedeklerini koruyan parolayı gir."
           }
         }
       }
@@ -847,6 +897,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ içindeki değişiklikler aranıyor…"
+          }
+        }
+      }
+    },
+    "Moved or renamed. Choose again." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeri ya da adı değişti. Yeniden seç."
           }
         }
       }
@@ -1597,6 +1657,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Güncellemeler"
+          }
+        }
+      }
+    },
+    "Updating where %@ is…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ öğesinin yeri güncelleniyor…"
           }
         }
       }

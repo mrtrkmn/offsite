@@ -178,6 +178,10 @@ struct ItemRow: View {
     let restore: () -> Void
 
     private var problem: String? {
+        if model.moved[item.name] != nil {
+            // The row's title already names the item; the line has one line.
+            return String(localized: "Moved or renamed. Choose again.")
+        }
         if !item.lastError.isEmpty { return item.lastError }
         return item.drives.sorted { $0.key < $1.key }.first { !$0.value.lastError.isEmpty }.map { "\($0.key): \($0.value.lastError)" }
     }
@@ -261,6 +265,9 @@ struct ItemRow: View {
         Divider()
         Button("Restore…", action: restore)
         Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: item.path)]) }
+        #if APPSTORE
+        Button("Choose Folder Again…") { Prompts.chooseAgain(item, model) }
+        #endif
         Divider()
         Button("Stop Syncing…") { Prompts.confirmRemove(item, model) }
     }

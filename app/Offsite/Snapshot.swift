@@ -33,6 +33,7 @@ enum Snapshot {
 
     private static func render(_ view: some View, to path: String, dark: Bool) {
         Task {
+            appModel.reopenBookmarks()
             await appModel.refresh()
             let host = NSHostingView(rootView: view.environmentObject(appModel))
             let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 400, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
