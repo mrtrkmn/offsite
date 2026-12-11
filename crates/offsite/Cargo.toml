@@ -32,4 +32,5 @@ appstore = ["offsite-core/appstore", "native-drive"]
 
 [dev-dependencies]
 tempfile.workspace = true
+tiny_http = "0.12"
 plist = "1"

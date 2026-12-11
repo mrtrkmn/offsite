@@ -335,6 +335,13 @@ impl<A: DriveApi> Mirror for GoogleDrive<A> {
         Ok(())
     }
 
+    fn sign_in_needed(&self) -> Option<String> {
+        match self.api.quota() {
+            Err(Error::SignInNeeded(reason)) => Some(reason),
+            _ => None,
+        }
+    }
+
     fn exists(&self, at: &str) -> bool {
         match self.parent_and_name(at, false) {
             Ok(Some((parent, name))) => self.api.children(&parent, Some(&name)).map(|found| !found.is_empty()).unwrap_or(false),

@@ -29,6 +29,9 @@ pub struct Config {
     /// How the iPhone is talked to: "idevice" (built in) or "pymobiledevice3"
     /// (the separately installed program).
     pub phone_engine: String,
+    /// The App Store build's own Google sign-in: the OAuth client the app used.
+    /// The refresh token itself is in the keychain.
+    pub google_client_id: String,
 }
 
 impl Config {
@@ -47,6 +50,7 @@ impl Config {
             keep_daily: 30,
             keep_monthly: 12,
             phone_engine: "idevice".into(),
+            google_client_id: String::new(),
         }
     }
 
@@ -113,6 +117,7 @@ pub fn load_unchecked(path: &Path, home: &Home) -> Result<Config> {
             "keep_daily" => config.keep_daily = small()?,
             "keep_monthly" => config.keep_monthly = small()?,
             "phone_engine" => config.phone_engine = text()?,
+            "google_client_id" => config.google_client_id = text()?,
             _ => unknown.push(key),
         }
     }

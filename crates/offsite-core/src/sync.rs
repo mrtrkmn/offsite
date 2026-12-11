@@ -206,6 +206,7 @@ impl Engine<'_> {
         let mut known = if target == Target::Mirror { Vec::new() } else { drives::load(self.home)? };
         let met: Vec<Met> = known.iter_mut().map(|drive| self.meet(drive)).collect();
         let mut reachable: Option<bool> = None;
+        let mut sign_in: Option<Option<String>> = None;
         let mut results = Vec::new();
         // Which items this run works on, for "item 2 of 3".
         let now = Utc::now();
@@ -239,7 +240,17 @@ impl Engine<'_> {
             if target == Target::Drives {
                 result.state = "skipped".into();
             } else if !*reachable.get_or_insert_with(|| self.mirror.space(&self.config.remote_name()).is_some()) {
-                result.state = "waiting".into();
+                // Unreachable because Google wants a new sign-in is a problem to
+                // show, not something that sorts itself out like a lost connection.
+                match sign_in.get_or_insert_with(|| self.mirror.sign_in_needed()) {
+                    Some(reason) => {
+                        let error = crate::Error::SignInNeeded(reason.clone()).to_string();
+                        all[index].last_error = error.clone();
+                        result.state = "failed".into();
+                        result.error = Some(error);
+                    }
+                    None => result.state = "waiting".into(),
+                }
             } else {
                 match self.sync_item(&item, allow_empty, None) {
                     Err(err) => {

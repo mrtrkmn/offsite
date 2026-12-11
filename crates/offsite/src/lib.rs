@@ -1,7 +1,9 @@
 //! Command line for Offsite. Every command that reports something takes
 //! `--json`; that output is the menu bar app's interface.
 
-use std::path::{Path, PathBuf};
+#[cfg(feature = "phone")]
+use std::path::Path;
+use std::path::PathBuf;
 
 use clap::{Args, Parser, Subcommand};
 use offsite_core::config::{self, Config};
@@ -111,7 +113,6 @@ enum Command {
         #[arg(long)]
         force: bool,
     },
-    #[cfg(feature = "rclone")]
     /// Sign in to Google Drive
     Login(LoginArgs),
     /// Choose folders and files to sync
@@ -201,11 +202,34 @@ enum To {
     Gdrive,
 }
 
+/// The Drive folder everything goes into unless the person picks another.
+/// The App Store build keeps its own, so the two builds never share a folder.
+#[cfg(not(feature = "appstore"))]
+const DEFAULT_DRIVE_FOLDER: &str = "macOS";
+#[cfg(feature = "appstore")]
+const DEFAULT_DRIVE_FOLDER: &str = "Offsite";
+
+/// The App Store build signs in inside the app; the app hands the refresh
+/// token over on standard input once, and it is kept in the keychain.
+#[cfg(not(feature = "rclone"))]
+#[derive(Args)]
+struct LoginArgs {
+    /// Drive folder to keep everything in
+    #[arg(long, default_value = DEFAULT_DRIVE_FOLDER)]
+    folder: String,
+    /// The OAuth client the app signed in with
+    #[arg(long)]
+    client_id: Option<String>,
+    /// Read the refresh token from standard input
+    #[arg(long)]
+    token_stdin: bool,
+}
+
 #[cfg(feature = "rclone")]
 #[derive(Args)]
 struct LoginArgs {
     /// Drive folder to keep everything in
-    #[arg(long, default_value = "macOS")]
+    #[arg(long, default_value = DEFAULT_DRIVE_FOLDER)]
     folder: String,
     #[arg(long, default_value = "gdrive")]
     remote_name: String,
@@ -351,7 +375,6 @@ impl App<'_, '_> {
             Command::ExportWhatsapp { upload } => self.export_whatsapp(upload),
             #[cfg(feature = "phone")]
             Command::RestoreFetch { dest, udid, force } => self.restore_fetch(dest, udid, force),
-            #[cfg(feature = "rclone")]
             Command::Login(args) => self.login(args),
             Command::Folder(command) => self.folder(command),
             Command::Sync(args) => self.sync(args),
@@ -398,14 +421,15 @@ impl App<'_, '_> {
         Rclone::new(self.ctx.runner, config.transfers)
     }
 
-    /// The way to Google Drive: rclone in the Developer ID build.
+    /// The way to Google Drive: rclone in the Developer ID build, the Drive
+    /// API in the App Store build.
     fn mirror(&self, config: &Config) -> Box<dyn Mirror + '_> {
         #[cfg(feature = "rclone")]
         return Box::new(self.rclone(config));
         #[cfg(not(feature = "rclone"))]
         {
-            let _ = config;
-            Box::new(Unavailable)
+            let token = self.ctx.secrets.get(GOOGLE_TOKEN).unwrap_or_default();
+            Box::new(offsite_core::gdrive::mirror::GoogleDrive::new(google_api(&config.google_client_id, &token)))
         }
     }
 
@@ -847,6 +871,7 @@ impl App<'_, '_> {
             "progress": live,
             "remote": config.remote,
             "signed_in": drive.is_some(),
+            "sign_in_needed": drive.is_none() && config.remote.contains(':') && self.mirror(&config).sign_in_needed().is_some(),
             "drive": drive,
             "items": all,
             "drives": known,
@@ -1079,47 +1104,55 @@ impl App<'_, '_> {
     }
 }
 
-/// Stands in for Google Drive until the App Store build has its own client.
+/// The keychain entry with the App Store build's Google refresh token.
 #[cfg(not(feature = "rclone"))]
-struct Unavailable;
+const GOOGLE_TOKEN: &str = "google:token";
+
+/// The Drive API with this sign-in. Development builds can point it at a
+/// local stand-in for Google (OFFSITE_GOOGLE_TOKEN_URL, OFFSITE_DRIVE_API_URL).
+#[cfg(not(feature = "rclone"))]
+fn google_api(client_id: &str, token: &str) -> offsite_core::gdrive::http::HttpDrive {
+    use offsite_core::gdrive::{auth::GoogleAuth, http::HttpDrive};
+    let mut auth = GoogleAuth::new(client_id, token);
+    #[cfg(debug_assertions)]
+    if let Ok(url) = std::env::var("OFFSITE_GOOGLE_TOKEN_URL") {
+        auth = auth.with_token_url(&url);
+    }
+    #[allow(unused_mut)]
+    let mut api = HttpDrive::new(auth);
+    #[cfg(debug_assertions)]
+    if let Ok(url) = std::env::var("OFFSITE_DRIVE_API_URL") {
+        api = api.with_bases(&url, &url.replace("/drive/v3", "/upload/drive/v3"));
+    }
+    api
+}
 
 #[cfg(not(feature = "rclone"))]
-impl Mirror for Unavailable {
-    fn installed(&self) -> bool {
-        false
-    }
-    fn remote_type(&self, _remote: &str) -> Result<Option<String>> {
-        Ok(None)
-    }
-    fn space(&self, _remote: &str) -> Option<offsite_core::mirror::Space> {
-        None
-    }
-    fn crypt_env(&self, _target: &str, _password: &str) -> Result<offsite_core::runner::Env> {
-        bail!("Google Drive is not available in this build yet.")
-    }
-    fn copy_listed(&self, _source: &Path, _to: &str, _files: &[String], _history: &str, _env: &offsite_core::runner::Env) -> Result<()> {
-        bail!("Google Drive is not available in this build yet.")
-    }
-    fn move_listed(&self, _from: &str, _to: &str, _files: &[String], _env: &offsite_core::runner::Env) -> Result<()> {
-        bail!("Google Drive is not available in this build yet.")
-    }
-    fn copy_dir(&self, _from: &str, _to: &str, _env: &offsite_core::runner::Env) -> Result<()> {
-        bail!("Google Drive is not available in this build yet.")
-    }
-    fn sync_dir(&self, _source: &Path, _to: &str, _history: Option<&str>) -> Result<()> {
-        bail!("Google Drive is not available in this build yet.")
-    }
-    fn list_dirs(&self, _at: &str, _env: &offsite_core::runner::Env) -> Option<Vec<String>> {
-        None
-    }
-    fn purge(&self, _at: &str, _env: &offsite_core::runner::Env) -> Result<()> {
-        bail!("Google Drive is not available in this build yet.")
-    }
-    fn delete_file(&self, _at: &str) {}
-    fn write_file(&self, _at: &str, _text: &str) -> Result<()> {
-        bail!("Google Drive is not available in this build yet.")
-    }
-    fn exists(&self, _at: &str) -> bool {
-        false
+impl App<'_, '_> {
+    fn login(&mut self, args: LoginArgs) -> Result<i32> {
+        use offsite_core::gdrive::api::DriveApi;
+        let mut config = config::load_unchecked(&self.config_path, &self.ctx.home)?;
+        if args.token_stdin {
+            let Some(client_id) = args.client_id else { bail!("--token-stdin needs --client-id.") };
+            let token = self.ctx.console.read_line().trim().to_string();
+            if token.is_empty() {
+                bail!("No sign-in token came on standard input.");
+            }
+            if let Err(err) = google_api(&client_id, &token).quota() {
+                let reason = match err {
+                    offsite_core::Error::SignInNeeded(reason) => reason,
+                    other => other.to_string(),
+                };
+                bail!("Google did not accept the sign-in: {reason}");
+            }
+            self.ctx.secrets.store(GOOGLE_TOKEN, &token)?;
+            config.google_client_id = client_id;
+        } else if config.google_client_id.is_empty() || self.ctx.secrets.get(GOOGLE_TOKEN).is_err() {
+            bail!("Not signed in to Google yet. Sign in from the Offsite app.");
+        }
+        config.remote = format!("gdrive:{}", args.folder);
+        config::save(&config, &self.config_path)?;
+        self.emit(json!({"remote": config.remote, "signed_in": true}), format!("Signed in. Files go to the Drive folder \"{}\".", args.folder));
+        Ok(0)
     }
 }

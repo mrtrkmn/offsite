@@ -87,6 +87,11 @@ pub trait Mirror {
     fn delete_file(&self, at: &str);
     fn write_file(&self, at: &str, text: &str) -> Result<()>;
     fn exists(&self, at: &str) -> bool;
+    /// Why Google Drive cannot be used until the person signs in again, when
+    /// that is the reason it cannot be reached.
+    fn sign_in_needed(&self) -> Option<String> {
+        None
+    }
 }
 
 #[cfg(feature = "rclone")]
