@@ -75,19 +75,21 @@ struct FindBackupsView: View {
 
     /// Restore into an empty folder the person chooses, then offer to keep
     /// backing it up under the same name. A locked backup on Google Drive needs
-    /// its password for both.
+    /// its password for both; when Google Drive could not say, the person
+    /// chooses, so a folder that was locked is not uploaded unencrypted.
     private func restore(_ name: String, from drive: String?) {
         guard let destination = Prompts.chooseFolder(
             prompt: String(localized: "Restore Here"),
             message: String(localized: "Choose an empty folder to restore into. Existing files with the same names are replaced.")) else { return }
-        let locked = found?.googleDrive?.first { $0.name == name }?.locked ?? false
+        let copy = found?.googleCopy(of: name) ?? .unknown
+        let setUpHere = model.status?.items.contains { $0.name.caseInsensitiveCompare(name) == .orderedSame } == true
         let askPassword = {
             Prompts.existingPassword(
                 title: String(localized: "Password for “\(name)”"),
                 message: String(localized: "Enter the password its backups are protected with."))
         }
         var given: String?
-        if locked && drive == nil {
+        if copy == .locked && drive == nil && !setUpHere {
             guard let password = askPassword() else { return }
             given = password
         }
@@ -100,14 +102,31 @@ struct FindBackupsView: View {
                 restored = await model.restoreFound(name, to: destination, password: password)
             }
             // Already set up on this Mac: the restore was only a copy.
-            guard restored, model.status?.items.contains(where: { $0.name == name }) != true else { return }
-            guard Prompts.keepBackingUp(name) else { return }
+            guard restored, !setUpHere else { return }
             var keep = password
-            if locked && keep == nil {
-                guard let asked = askPassword() else { return }
-                keep = asked
+            switch copy {
+            case .locked:
+                guard Prompts.keepBackingUp(name, lock: nil) != nil else { return }
+                if keep == nil {
+                    // The engine checks it against the backup on Google Drive.
+                    guard let asked = askPassword() else { return }
+                    keep = asked
+                }
+            case .unlocked:
+                guard Prompts.keepBackingUp(name, lock: nil) != nil else { return }
+            case .none, .unknown:
+                guard let lock = Prompts.keepBackingUp(name, lock: copy == .unknown) else { return }
+                if lock {
+                    guard let chosen = Prompts.newPassword(
+                        title: String(localized: "Password for “\(name)”"),
+                        message: String(localized: "If it was protected with a password before, use the same one. The files are encrypted with it before they are uploaded.")) else { return }
+                    keep = chosen
+                }
             }
-            _ = await model.continueBackingUp(destination, name: name, password: keep)
+            guard await model.continueBackingUp(destination, name: name, password: keep) != nil else { return }
+            #if APPSTORE
+            Prompts.askToOpenAtLogin()
+            #endif
         }
     }
 }

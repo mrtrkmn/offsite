@@ -185,6 +185,45 @@ pub fn remove(home: &Home, name: &str) -> Result<Item> {
     Ok(item)
 }
 
+/// Point an item at the place its folder was moved to. Everything else stays:
+/// its settings, its state on the drives, and what is known to be on Drive.
+pub fn relocate(home: &Home, name: &str, path: &Path) -> Result<Item> {
+    let shown = path.display();
+    let Ok(path) = crate::config::expand_user(path).canonicalize() else {
+        bail!("{shown} does not exist.");
+    };
+    let Some(path) = path.to_str() else {
+        bail!("{shown} has a name that cannot be stored.");
+    };
+    let mut items = load(home)?;
+    find(&items, name)?;
+    if items.iter().any(|i| i.name != name && i.path == path) {
+        bail!("{path} is already being synced.");
+    }
+    let item = items.iter_mut().find(|i| i.name == name).expect("found above");
+    item.path = path.to_string();
+    let item = item.clone();
+    save(home, &items)?;
+    Ok(item)
+}
+
+/// Save what a run learned about one item onto the list as it is now, so
+/// that an item added, removed, moved or paused while the run went on stays
+/// as it is. An item removed meanwhile is not brought back.
+pub fn record(home: &Home, done: &Item) -> Result<()> {
+    let mut items = load(home)?;
+    let Some(item) = items.iter_mut().find(|i| i.name == done.name) else {
+        return Ok(());
+    };
+    item.last_sync = done.last_sync.clone();
+    item.last_error = done.last_error.clone();
+    item.files = done.files;
+    item.bytes = done.bytes;
+    item.drives = done.drives.clone();
+    item.hold_until = done.hold_until.clone();
+    save(home, &items)
+}
+
 pub fn set_paused(home: &Home, name: &str, paused: bool) -> Result<Item> {
     let mut items = load(home)?;
     find(&items, name)?;

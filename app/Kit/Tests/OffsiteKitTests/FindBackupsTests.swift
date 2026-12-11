@@ -58,6 +58,29 @@ final class FindBackupsTests: XCTestCase {
         XCTAssertNil(offline.googleDrive)
     }
 
+    func testGoogleDrivesAnswerSaysWhetherABackupWasLocked() throws {
+        let found = try JSONDecoder().decode(Discovered.self, from: Data("""
+            {"google_drive":[{"name":"Docs","locked":false,"versions":[]},{"name":"Private","locked":true,"versions":[]}],
+             "drives":[]}
+            """.utf8))
+        XCTAssertEqual(found.googleCopy(of: "Private"), .locked)
+        XCTAssertEqual(found.googleCopy(of: "docs"), .unlocked, "names on Drive are matched as the engine matches them")
+        XCTAssertEqual(found.googleCopy(of: "Pictures"), .none)
+        let offline = Discovered(googleDrive: nil, drives: [])
+        XCTAssertEqual(offline.googleCopy(of: "Private"), .unknown, "not reachable: it may well have been locked")
+    }
+
+    func testAWrongPasswordForALockedBackupIsNotKeptOn() async throws {
+        try XCTSkipUnless(hasRclone, "rclone is not installed")
+        try await leaveOnDrive("Private", ["secret.txt": "s3cret"], password: "test password")
+        let copy = try folder("Copy", ["secret.txt": "s3cret"])
+        let adopted = await model.continueBackingUp(copy, name: "Private", password: "a typo")
+        XCTAssertNil(adopted)
+        XCTAssertEqual(model.notice?.isError, true)
+        XCTAssertTrue(model.notice?.text.contains("password does not open") ?? false, model.notice?.text ?? "")
+        XCTAssertEqual(model.status?.items.count, 0)
+    }
+
     func testABackupNotSetUpHereIsFoundAndRestored() async throws {
         try XCTSkipUnless(hasRclone, "rclone is not installed")
         try await leaveOnDrive("Docs", ["a.txt": "one", "sub/b.txt": "two"])

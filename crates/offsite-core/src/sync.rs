@@ -216,8 +216,8 @@ impl Engine<'_> {
         };
         let count = all.iter().filter(|i| working(i)).count() as u32;
         let mut position = 0;
-        for index in 0..all.len() {
-            let item = all[index].clone();
+        for entry in all.iter_mut() {
+            let item = entry.clone();
             if only.is_some_and(|name| name != item.name) {
                 continue;
             }
@@ -232,7 +232,7 @@ impl Engine<'_> {
                 results.push(result);
                 continue;
             }
-            all[index].hold_until.clear();
+            entry.hold_until.clear();
             position += 1;
             if let Some(progress) = &self.progress {
                 progress.item(position, count, &item.name);
@@ -245,7 +245,7 @@ impl Engine<'_> {
                 match sign_in.get_or_insert_with(|| self.mirror.sign_in_needed()) {
                     Some(reason) => {
                         let error = crate::Error::SignInNeeded(reason.clone()).to_string();
-                        all[index].last_error = error.clone();
+                        entry.last_error = error.clone();
                         result.state = "failed".into();
                         result.error = Some(error);
                     }
@@ -254,15 +254,15 @@ impl Engine<'_> {
             } else {
                 match self.sync_item(&item, allow_empty, None) {
                     Err(err) => {
-                        all[index].last_error = err.to_string();
+                        entry.last_error = err.to_string();
                         result.state = "failed".into();
                         result.error = Some(err.to_string());
                     }
                     Ok(done) => {
-                        all[index].last_error.clear();
-                        all[index].last_sync = now_iso();
-                        all[index].files = done.total_files;
-                        all[index].bytes = done.total_bytes;
+                        entry.last_error.clear();
+                        entry.last_sync = now_iso();
+                        entry.files = done.total_files;
+                        entry.bytes = done.total_bytes;
                         result.state = "ok".into();
                         result.uploaded = Some(done.upload.len() as u64);
                         result.removed = Some(done.remove.len() as u64);
@@ -275,7 +275,7 @@ impl Engine<'_> {
             for (drive, met) in known.iter_mut().zip(&met) {
                 let outcome = self.item_to_drive(drive, met, &item);
                 if outcome.state != "not connected" {
-                    let record = all[index].drives.entry(drive.name.clone()).or_default();
+                    let record = entry.drives.entry(drive.name.clone()).or_default();
                     match &outcome.error {
                         Some(error) => record.last_error = error.clone(),
                         None => {
@@ -286,7 +286,8 @@ impl Engine<'_> {
                 }
                 result.drives.push(outcome);
             }
-            items::save(self.home, &all)?;
+            // Only this item's results: the list may have changed meanwhile.
+            items::record(self.home, entry)?;
             results.push(result);
         }
         self.finish_drives(&mut known, &met)?;

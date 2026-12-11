@@ -205,12 +205,11 @@ public final class AppModel: ObservableObject {
         }
     }
 
-    /// Back up `item` from where its folder is now, under the same name, so
-    /// its history on Drive and the drives carries on.
-    public func relink(_ item: Item, to url: URL, password: String?) async {
+    /// Back up `item` from where its folder is now. Only its place changes:
+    /// its name, settings, password and history all stay.
+    public func relink(_ item: Item, to url: URL) async {
         await act(String(localized: "Updating where \(item.name) is…"), done: String(localized: "\(item.name) is backed up from \(url.path) now.")) {
-            try await self.engine.ok(["folder", "remove", item.name])
-            _ = try await self.engine.addFolder(url.path, name: item.name, password: password)
+            try await self.engine.ok(["folder", "move", item.name, url.path])
             self.bookmarks?.forget(path: item.path)
             try? self.bookmarks?.remember(url)
             self.bookmarkProblems[item.path] = nil

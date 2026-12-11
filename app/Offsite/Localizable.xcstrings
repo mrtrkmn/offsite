@@ -901,6 +901,16 @@
         }
       }
     },
+    "Google Drive could not be checked. If this folder was protected with a password before, keep it protected." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive denetlenemedi. Bu klasör daha önce parolayla korunuyorsa korumaya devam et."
+          }
+        }
+      }
+    },
     "Google Drive is not reachable" : {
       "localizations" : {
         "tr" : {
@@ -957,6 +967,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Google ile giriş bu sürümde henüz ayarlanmadı."
+          }
+        }
+      }
+    },
+    "If it was protected with a password before, use the same one. The files are encrypted with it before they are uploaded." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daha önce bir parolayla korunuyorsa aynısını kullan. Dosyalar yüklenmeden önce bu parolayla şifrelenir."
           }
         }
       }

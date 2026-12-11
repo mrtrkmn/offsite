@@ -212,3 +212,22 @@ public struct FoundSeries: Codable, Equatable, Sendable {
     public var snapshots: Int
     public var latest: String
 }
+
+/// What Google Drive holds under a name, as far as `discover` could tell.
+public enum GoogleCopy: Equatable, Sendable {
+    case locked
+    case unlocked
+    /// Google Drive answered and holds nothing under this name.
+    case none
+    /// Google Drive could not be asked: it may hold a locked copy.
+    case unknown
+}
+
+extension Discovered {
+    /// Names are matched without regard to case, as the engine matches them.
+    public func googleCopy(of name: String) -> GoogleCopy {
+        guard let googleDrive else { return .unknown }
+        guard let found = googleDrive.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) else { return .none }
+        return found.locked ? .locked : .unlocked
+    }
+}

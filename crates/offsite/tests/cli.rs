@@ -82,6 +82,22 @@ fn list_pause_and_resume_report_the_item() {
 }
 
 #[test]
+fn folder_move_points_an_item_at_its_new_place() {
+    let w = World::new();
+    let root = tree(&w.t.path.join("Docs"), &[("a.txt", "1")]);
+    w.go(&["folder", "add", root.to_str().unwrap()]);
+    w.go(&["folder", "pause", "Docs"]);
+    let moved = w.t.path.join("Belgeler");
+    std::fs::rename(&root, &moved).unwrap();
+    let out = w.go(&["folder", "move", "Docs", moved.to_str().unwrap(), "--json"]);
+    assert_eq!(out.code, 0, "{}", out.err);
+    assert_eq!(out.json()["item"]["path"], moved.canonicalize().unwrap().to_str().unwrap());
+    assert_eq!(out.json()["item"]["paused"], true);
+    let missing = w.go(&["folder", "move", "Docs", w.t.path.join("gone").to_str().unwrap()]);
+    assert_eq!(missing.code, 1);
+}
+
+#[test]
 fn failed_item_makes_sync_exit_with_an_error_and_says_why() {
     let w = World::new();
     let root = tree(&w.t.path.join("Docs"), &[("a.txt", "1")]);

@@ -128,25 +128,32 @@ enum Prompts {
             prompt: String(localized: "Choose"),
             message: String(localized: "Choose where “\(item.name)” is now."),
             startAt: (item.path as NSString).deletingLastPathComponent, files: true) else { return }
-        var password: String?
-        if item.locked {
-            password = existingPassword(
-                title: String(localized: "Password for “\(item.name)”"),
-                message: String(localized: "Enter the password its backups are protected with."))
-            if password == nil { return }
-        }
-        Task { await model.relink(item, to: url, password: password) }
+        Task { await model.relink(item, to: url) }
     }
 
     /// After a backup found elsewhere was restored: back up the folder it went
-    /// into under the same name?
-    static func keepBackingUp(_ name: String) -> Bool {
+    /// into under the same name? nil for "Not Now". `lock`: nil when Google
+    /// Drive said whether it was locked; otherwise the password choice is
+    /// offered, ticked when `lock` is true (Google Drive could not be asked).
+    /// The answer then says whether it was ticked.
+    static func keepBackingUp(_ name: String, lock: Bool?) -> Bool? {
         let alert = NSAlert()
         alert.messageText = String(localized: "Keep backing up “\(name)” from this folder?")
+        var box: NSButton?
+        if let lock {
+            if lock {
+                alert.informativeText = String(localized: "Google Drive could not be checked. If this folder was protected with a password before, keep it protected.")
+            }
+            let check = NSButton(checkboxWithTitle: String(localized: "Protect with a password (encrypted before upload)"), target: nil, action: nil)
+            check.state = lock ? .on : .off
+            alert.accessoryView = check
+            box = check
+        }
         alert.addButton(withTitle: String(localized: "Keep Backing Up"))
         alert.addButton(withTitle: String(localized: "Not Now"))
         NSApp.activate(ignoringOtherApps: true)
-        return alert.runModal() == .alertFirstButtonReturn
+        guard alert.runModal() == .alertFirstButtonReturn else { return nil }
+        return box?.state == .on
     }
 
     static func confirmRemove(_ item: Item, _ model: AppModel) {

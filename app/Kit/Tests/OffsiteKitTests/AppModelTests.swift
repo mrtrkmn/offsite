@@ -122,6 +122,23 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(read(root.appendingPathComponent("drive/macOS/Docs/a.txt")), "changed", "the copy on Drive stays")
     }
 
+    func testChoosingAMovedFolderAgainKeepsItsSettings() async throws {
+        try XCTSkipUnless(hasRclone, "rclone is not installed")
+        let docs = try folder("Docs", ["a.txt": "one"])
+        await model.addFolder(docs, password: nil)
+        await model.syncNow()
+        await model.setPaused(try XCTUnwrap(model.status?.items.first), true)
+        let moved = root.appendingPathComponent("src/Belgeler")
+        try FileManager.default.moveItem(at: docs, to: moved)
+        await model.relink(try XCTUnwrap(model.status?.items.first), to: moved)
+        XCTAssertEqual(model.notice?.isError, false, model.notice?.text ?? "")
+        let item = try XCTUnwrap(model.status?.items.first)
+        XCTAssertEqual(item.name, "Docs")
+        XCTAssertEqual(URL(fileURLWithPath: item.path).resolvingSymlinksInPath().path, moved.resolvingSymlinksInPath().path)
+        XCTAssertTrue(item.paused, "a paused item stays paused")
+        XCTAssertFalse(item.lastSync.isEmpty, "its history carries on")
+    }
+
     func testLockedFolderIsUnreadableOnDriveAndRestoresFromGoogle() async throws {
         try XCTSkipUnless(hasRclone, "rclone is not installed")
         let secret = try folder("Private", ["secret.txt": "s3cret"])
