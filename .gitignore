@@ -15,3 +15,4 @@ xcuserdata/
 app/Kit/.build/
 app/Kit/.swiftpm/
 *.xcuserstate
+app/build-appstore-release/
