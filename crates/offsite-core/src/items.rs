@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::home::write_atomic;
+use crate::home::{write_atomic, write_durable};
 use crate::ignore::{self, Files};
 use crate::{bail, Error, Home, Result};
 
@@ -246,7 +246,7 @@ pub fn load_manifest(home: &Home, name: &str) -> Result<Files> {
 }
 
 pub fn save_manifest(home: &Home, name: &str, files: &Files) -> Result<()> {
-    write_atomic(&home.manifest_path(name), &serde_json::to_string(files).expect("plain data"))?;
+    write_durable(&home.manifest_path(name), &serde_json::to_string(files).expect("plain data"))?;
     Ok(())
 }
 
