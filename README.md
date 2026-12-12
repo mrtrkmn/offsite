@@ -187,7 +187,7 @@ shows it only the files it made), so its first backup uploads everything again
 and needs that much free Drive space a second time. Backups made by this
 version stay where they are: restore them with rclone, or with this version on
 a Mac where the App Store version is not installed. More on the
-[support page](https://offsite.mrturkmen.com/support/).
+[support page](https://offsite.mrturkmen.com/en/support/).
 
 ## Quick start
 

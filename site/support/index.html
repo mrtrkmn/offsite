@@ -1,38 +1,41 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Offsite Support</title>
-<meta name="description" content="Help with Offsite: questions, problems and security reports.">
+<title>Offsite Destek</title>
+<meta name="description" content="Offsite için yardım: sorular, sorunlar ve güvenlik bildirimleri.">
 <link rel="icon" href="/logo.svg">
 <link rel="stylesheet" href="/style.css">
+<link rel="alternate" hreflang="tr" href="https://offsite.mrturkmen.com/support/">
+<link rel="alternate" hreflang="en" href="https://offsite.mrturkmen.com/en/support/">
+<link rel="alternate" hreflang="x-default" href="https://offsite.mrturkmen.com/support/">
 </head>
 <body>
-<header><div class="wrap"><a class="home" href="/"><img src="/logo.svg" alt="">Offsite</a><nav><a href="/privacy/">Privacy</a><a href="/support/">Support</a><a href="https://github.com/mrtrkmn/offsite">GitHub</a></nav></div></header>
+<header><div class="wrap"><a class="home" href="/"><img src="/logo.svg" alt="">Offsite</a><nav><a href="/privacy/">Gizlilik</a><a href="/support/">Destek</a><a href="https://github.com/mrtrkmn/offsite">GitHub</a><a href="/en/support/" lang="en" hreflang="en">English</a></nav></div></header>
 <main class="wrap">
 <article>
-<h1>Support</h1>
-<p class="date">Questions and problems with Offsite</p>
-<p>Open an issue on <a href="https://github.com/mrtrkmn/offsite/issues/new/choose">GitHub</a> and describe what you expected and what happened. Say which version of Offsite you use and whether it came from the Mac App Store or the direct download.</p>
-<p>Found a security problem? Please report it privately, as the <a href="https://github.com/mrtrkmn/offsite/security/policy">security policy</a> describes.</p>
+<h1>Destek</h1>
+<p class="date">Offsite ile ilgili sorular ve sorunlar</p>
+<p><a href="https://github.com/mrtrkmn/offsite/issues/new/choose">GitHub</a>'da bir konu aç, ne beklediğini ve ne olduğunu anlat. Offsite'ın hangi sürümünü kullandığını, onu Mac App Store'dan mı yoksa doğrudan mı indirdiğini de yaz.</p>
+<p>Bir güvenlik sorunu mu buldun? Herkese açık bir konu açma, <a href="https://github.com/mrtrkmn/offsite/security/policy">güvenlik politikasındaki</a> yoldan bildir.</p>
 
-<h2>Restoring on a new Mac</h2>
-<p>Install Offsite, sign in to Google, and choose <strong>Find Existing Backups…</strong> in the Offsite menu (or <strong>Find Backups…</strong> in Settings). Offsite lists what is on your Google Drive and on the drives you plug in, and restores the one you choose into an empty folder. It can then keep backing that folder up without uploading it again.</p>
+<h2>Yeni Bir Mac'te Geri Yükleme</h2>
+<p>Offsite'ı kur, Google'a giriş yap ve Offsite menüsünden <strong>Var Olan Yedekleri Bul…</strong> seçeneğini seç (ya da Ayarlar'da <strong>Yedekleri Bul…</strong>). Offsite, Google Drive'ında ve taktığın disklerde ne olduğunu listeler, seçtiğini boş bir klasöre geri yükler. Sonra o klasörü yeniden yüklemeden yedeklemeye devam edebilir.</p>
 
-<h2>Moving from the direct download to the Mac App Store version</h2>
-<p>The two versions cannot run on the same Mac. Before you install the App Store version:</p>
+<h2>Doğrudan İndirilen Sürümden Mac App Store Sürümüne Geçmek</h2>
+<p>İki sürüm aynı Mac'te birlikte çalışamaz. App Store sürümünü kurmadan önce:</p>
 <ol>
-<li>In Offsite's settings, turn off <strong>Sync every hour, and when a drive is plugged in</strong> (or run <code>offsite schedule remove</code> in Terminal).</li>
-<li>Quit Offsite and move it to the Trash.</li>
+<li>Offsite'ın ayarlarında <strong>Her saat ve bir disk takıldığında eşzamanla</strong> seçeneğini kapat (ya da Terminal'de <code>offsite schedule remove</code> komutunu çalıştır).</li>
+<li>Offsite'tan çık ve uygulamayı Çöp Sepeti'ne taşı.</li>
 </ol>
-<p>The App Store version keeps its backups in its own Google Drive folder, <strong>Offsite</strong>, and on drives in a folder named <strong>offsite-appstore</strong>. Google lets it see only the files it created itself, so it cannot use the direct download's backups: its first backup uploads everything again, and needs that much free space on Google Drive a second time.</p>
-<p>Backups made by the direct download stay where they are. Restore them with rclone, or with the direct download on a Mac where the App Store version is not installed, and delete them from Google Drive once you no longer need them.</p>
+<p>App Store sürümü yedeklerini Google Drive'da kendi <strong>Offsite</strong> klasöründe, disklerde de <strong>offsite-appstore</strong> adlı klasörde tutar. Google ona yalnızca kendi oluşturduğu dosyaları gösterir. Bu yüzden doğrudan indirilen sürümün yedeklerini kullanamaz: ilk yedekte her şeyi baştan yükler, Google Drive'da da bir o kadar boş yer ister.</p>
+<p>Doğrudan indirilen sürümle alınan yedekler yerinde kalır. Onları rclone ile ya da App Store sürümünün kurulu olmadığı bir Mac'te doğrudan indirilen sürümle geri yükleyebilirsin. Artık gerekmediklerinde Google Drive'dan sil.</p>
 
-<h2>A forgotten password</h2>
-<p>Locked folders and drive backups are encrypted with your password. Nobody can open them without it, the author included.</p>
+<h2>Unutulan Parola</h2>
+<p>Kilitli klasörler ve disk yedekleri parolanla şifrelenir. Parola olmadan, Offsite'ın geliştiricisi dahil kimse onları açamaz.</p>
 </article>
 </main>
-<footer><div class="wrap"><span>Offsite is free software under the GPL-3.0-or-later licence.</span><a href="/privacy/">Privacy</a><a href="/support/">Support</a><a href="https://github.com/mrtrkmn/offsite">Source code</a></div></footer>
+<footer><div class="wrap"><span>Offsite özgür bir yazılım, GPL-3.0-or-later lisansıyla dağıtılır.</span><a href="/privacy/">Gizlilik</a><a href="/support/">Destek</a><a href="https://github.com/mrtrkmn/offsite">Kaynak kodu</a></div></footer>
 </body>
 </html>

@@ -3,7 +3,8 @@
 Offsite runs entirely on your Mac. It has no server and no analytics, and it
 does not collect any data: its author receives nothing from it. This applies
 to both versions, the direct download and the Mac App Store version. The same
-policy is published at <https://offsite.mrturkmen.com/privacy/>.
+policy is published at <https://offsite.mrturkmen.com/en/privacy/>, and in
+Turkish at <https://offsite.mrturkmen.com/privacy/>.
 
 - **Your files** go only to the destinations you set up: your own Google
   Drive and the external drives you add. Folders you lock are encrypted on

@@ -48,6 +48,9 @@ def check(locale):
         target = os.path.join(repo, "site", page, "index.html") if page.endswith("/") or not page else os.path.join(repo, "site", page)
         if not os.path.isfile(target):
             problems.append(f"{name}.txt leads to {url}, which site/ does not have")
+        # The site is Turkish at / and English under /en/.
+        if (locale == "en-US") != page.startswith("en/"):
+            problems.append(f"{locale}/{name}.txt leads to {url}, a page in the other language")
 
     forbidden = ("iphone", "whatsapp", "rclone", "command line", "command-line", "terminal", "developer id",
                  "komut satırı", "terminal")

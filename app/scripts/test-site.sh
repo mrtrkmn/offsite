@@ -2,8 +2,10 @@
 # Checks the pages in site/ (published at https://offsite.mrturkmen.com):
 # every page parses, every link inside the site leads to a file, every link
 # outside it is https, the three pages Google and the App Store point to
-# exist, the privacy page says what the apps do with data, and the support
-# page says what moving to the App Store version means for old backups.
+# exist in Turkish (the default, at /) and in English (under /en/), each page
+# says its language and links to the same page in the other one, the privacy
+# pages say what the apps do with data, and the support pages say what moving
+# to the App Store version means for old backups.
 #
 #   app/scripts/test-site.sh
 set -eu
@@ -20,7 +22,10 @@ class Page(HTMLParser):
     def __init__(self):
         super().__init__()
         self.links = []
+        self.lang = None
     def handle_starttag(self, tag, attrs):
+        if tag == "html":
+            self.lang = dict(attrs).get("lang")
         for name, value in attrs:
             if name in ("href", "src") and value:
                 self.links.append(value)
@@ -38,7 +43,8 @@ def target(page, link):
         full = os.path.join(full, "index.html")
     return os.path.normpath(full)
 
-for need in ("index.html", "privacy/index.html", "support/index.html"):
+NEEDED = ("index.html", "privacy/index.html", "support/index.html")
+for need in NEEDED + tuple("en/" + page for page in NEEDED):
     if not os.path.isfile(os.path.join(site, need)):
         problems.append(f"missing page: site/{need}")
 
@@ -60,6 +66,16 @@ for page in sorted(pages):
         continue
     if "TODO" in text:
         problems.append(f"{shown} still says TODO")
+    rel = os.path.relpath(page, site)
+    english = rel.startswith("en" + os.sep)
+    want = "en" if english else "tr"
+    if parser.lang != want:
+        problems.append(f"{shown} says lang={parser.lang!r}, not {want!r}")
+    folder = os.path.dirname(rel[3:] if english else rel)
+    here = "/" + (folder + "/" if folder else "")
+    other = here if english else "/en" + here
+    if other not in parser.links:
+        problems.append(f"{shown} does not link to the same page in {'Turkish' if english else 'English'} ({other})")
     for link in parser.links:
         scheme = urlsplit(link).scheme
         if scheme in ("mailto",):
@@ -73,20 +89,21 @@ for page in sorted(pages):
         elif not os.path.isfile(target(page, link)):
             problems.append(f"{shown}: {link} leads nowhere")
 
-privacy = os.path.join(site, "privacy", "index.html")
-if os.path.isfile(privacy):
-    text = open(privacy, encoding="utf-8").read()
-    for words in ("drive.file", "keychain", "does not collect"):
-        if words not in text:
-            problems.append(f"site/privacy/index.html does not say “{words}”")
-
-support = os.path.join(site, "support", "index.html")
-if os.path.isfile(support):
-    text = open(support, encoding="utf-8").read()
-    # Moving to the App Store version: it cannot see the old backups (drive.file).
-    for words in ("uploads everything again", "with rclone"):
-        if words not in text:
-            problems.append(f"site/support/index.html does not say “{words}”")
+# What the privacy pages must say, and the support pages about moving to the
+# App Store version (it cannot see the old backups: drive.file).
+SAYS = {
+    "en/privacy/index.html": ("drive.file", "keychain", "does not collect", "Limited Use"),
+    "privacy/index.html": ("drive.file", "anahtar zinciri", "toplamaz", "Limited Use"),
+    "en/support/index.html": ("uploads everything again", "with rclone"),
+    "support/index.html": ("baştan yükler", "rclone ile"),
+}
+for rel, needed in SAYS.items():
+    path = os.path.join(site, rel)
+    if os.path.isfile(path):
+        text = open(path, encoding="utf-8").read()
+        for words in needed:
+            if words not in text:
+                problems.append(f"site/{rel} does not say “{words}”")
 
 for line in problems:
     print("FAIL", line)
