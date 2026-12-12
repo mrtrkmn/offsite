@@ -1,13 +1,18 @@
 //! Google Drive API v3 over HTTPS.
 //!
-//! Every request is tried up to 5 times when Drive is busy or rate-limits
-//! (429, 5xx, a 403 that says rate limit) or the network drops, waiting 1, 2,
-//! 4 and 8 seconds or what `Retry-After` asks. A refused access token is
-//! renewed once. Files up to 5 MiB go up in one request; bigger ones in 8 MiB
-//! pieces of a resumable upload, which goes on where Drive says it stopped.
+//! Every request is tried up to 5 times when Drive is busy (5xx) or the
+//! network drops, waiting 1, 2, 4 and 8 seconds or what `Retry-After` asks.
+//! When Drive limits how fast the account sends (429, or a 403 that says rate
+//! limit) it is tried up to 8 times, waiting up to 32 seconds and a random
+//! part of a second more, and every request of this client waits for that
+//! pause too, so uploads side by side slow down together instead of trying
+//! again in step. A refused access token is renewed once. Files up to 5 MiB
+//! go up in one request; bigger ones in 8 MiB pieces of a resumable upload,
+//! which goes on where Drive says it stopped.
 
 use std::io::{Read, Write};
-use std::time::Duration;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use chrono::{DateTime, SecondsFormat, Utc};
 use reqwest::blocking::{Client, RequestBuilder, Response};
@@ -23,6 +28,10 @@ use crate::{Error, Result};
 pub const API: &str = "https://www.googleapis.com/drive/v3";
 pub const UPLOAD: &str = "https://www.googleapis.com/upload/drive/v3";
 const ATTEMPTS: u32 = 5;
+/// Tries when Drive limits how fast the account sends.
+const RATE_ATTEMPTS: u32 = 8;
+/// The longest wait between two tries under a rate limit, as Google advises.
+const MAX_RATE_WAIT: u64 = 32;
 const SIMPLE_LIMIT: u64 = 5 * 1024 * 1024;
 const CHUNK: u64 = 8 * 1024 * 1024;
 const FIELDS: &str = "id,name,mimeType,size,modifiedTime,createdTime";
@@ -34,7 +43,25 @@ pub struct HttpDrive {
     auth: GoogleAuth,
     api: String,
     upload: String,
-    sleep: Box<dyn Fn(Duration)>,
+    sleep: Box<dyn Fn(Duration) + Send + Sync>,
+    /// Until when every request waits, after Drive limited the account.
+    pause_until: Mutex<Option<Instant>>,
+}
+
+/// Drive limits how fast this account sends (rather than being busy).
+fn rate_limited(status: u16, text: &str) -> bool {
+    status == 429 || (status == 403 && (text.contains("rateLimitExceeded") || text.contains("userRateLimitExceeded")))
+}
+
+fn limiting(status: u16) -> Error {
+    Error::msg(format!("Google Drive is limiting how fast this account sends files: HTTP {status}"))
+}
+
+/// A random part of a second.
+fn jitter() -> Duration {
+    let mut bytes = [0u8; 2];
+    let _ = getrandom::getrandom(&mut bytes);
+    Duration::from_millis(u64::from(u16::from_le_bytes(bytes)) % 1000)
 }
 
 #[derive(Deserialize)]
@@ -109,6 +136,7 @@ impl HttpDrive {
             api: API.into(),
             upload: UPLOAD.into(),
             sleep: Box::new(std::thread::sleep),
+            pause_until: Mutex::new(None),
         }
     }
 
@@ -118,24 +146,47 @@ impl HttpDrive {
         self
     }
 
-    pub fn with_sleeper(mut self, sleep: Box<dyn Fn(Duration)>) -> HttpDrive {
+    pub fn with_sleeper(mut self, sleep: Box<dyn Fn(Duration) + Send + Sync>) -> HttpDrive {
         self.sleep = sleep;
         self
     }
 
-    fn backoff(&self, attempt: u32, asked: Option<Duration>) {
-        (self.sleep)(asked.unwrap_or(Duration::from_secs(1 << (attempt - 1).min(4))));
+    /// Wait before try `attempt + 1`. A rate limit pauses every request of
+    /// this client, not only this one.
+    fn backoff(&self, attempt: u32, asked: Option<Duration>, limited: bool) {
+        let wait = match asked {
+            Some(asked) => asked,
+            None if limited => Duration::from_secs((1u64 << (attempt - 1).min(6)).min(MAX_RATE_WAIT)) + jitter(),
+            None => Duration::from_secs(1 << (attempt - 1).min(4)),
+        };
+        if limited {
+            let until = Instant::now() + wait;
+            let mut pause = self.pause_until.lock().unwrap_or_else(|e| e.into_inner());
+            if pause.is_none_or(|p| p < until) {
+                *pause = Some(until);
+            }
+        }
+        (self.sleep)(wait);
+    }
+
+    /// Wait out a pause another request started after a rate limit.
+    fn hold(&self) {
+        let until = *self.pause_until.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(left) = until.and_then(|u| u.checked_duration_since(Instant::now())) {
+            (self.sleep)(left + jitter());
+        }
     }
 
     /// Send what `build` makes (with a current access token), retrying as the module says.
     fn send(&self, what: &str, build: &dyn Fn(&Client, &str) -> RequestBuilder) -> Result<Response> {
+        self.hold();
         let mut renewed = false;
         let mut attempt = 0;
         loop {
             attempt += 1;
             let token = self.auth.access_token()?;
-            let (failure, asked) = match build(&self.client, &token).send() {
-                Err(err) => (err.to_string(), None),
+            let (failure, asked, limited) = match build(&self.client, &token).send() {
+                Err(err) => (Err(err.to_string()), None, false),
                 Ok(response) => {
                     let status = response.status().as_u16();
                     if response.status().is_success() || status == 308 {
@@ -157,18 +208,22 @@ impl HttpDrive {
                         .and_then(|v| v.trim().parse::<u64>().ok())
                         .map(|seconds| Duration::from_secs(seconds.min(MAX_WAIT)));
                     let text = response.text().unwrap_or_default();
-                    let busy = matches!(status, 429 | 500 | 502 | 503 | 504)
-                        || (status == 403 && (text.contains("rateLimitExceeded") || text.contains("userRateLimitExceeded")));
-                    if !busy {
+                    let limited = rate_limited(status, &text);
+                    if !limited && !matches!(status, 500 | 502 | 503 | 504) {
                         return Err(Error::msg(format!("Google Drive refused to {what}: HTTP {status} {}", short(&text))));
                     }
-                    (format!("HTTP {status}"), asked)
+                    (Ok(status), asked, limited)
                 }
             };
-            if attempt >= ATTEMPTS {
-                return Err(Error::msg(format!("Google Drive cannot be reached: {failure}")));
+            let limit = if limited { RATE_ATTEMPTS } else { ATTEMPTS };
+            if attempt >= limit {
+                return Err(match failure {
+                    Ok(status) if limited => limiting(status),
+                    Ok(status) => Error::msg(format!("Google Drive cannot be reached: HTTP {status}")),
+                    Err(text) => Error::msg(format!("Google Drive cannot be reached: {text}")),
+                });
             }
-            self.backoff(attempt, asked);
+            self.backoff(attempt, asked, limited);
         }
     }
 
@@ -264,16 +319,29 @@ impl HttpDrive {
                 Ok(response) if matches!(response.status().as_u16(), 404 | 410) => {
                     return Err(Error::msg("Google Drive closed the upload session; the file is sent again next time."));
                 }
-                Ok(response) if !matches!(response.status().as_u16(), 429 | 500 | 502 | 503 | 504) => {
+                Ok(response) => {
                     let status = response.status().as_u16();
-                    return Err(Error::msg(format!("Google Drive refused the upload: HTTP {status} {}", short(&response.text().unwrap_or_default()))));
+                    let text = response.text().unwrap_or_default();
+                    let limited = rate_limited(status, &text);
+                    if !limited && !matches!(status, 500 | 502 | 503 | 504) {
+                        return Err(Error::msg(format!("Google Drive refused the upload: HTTP {status} {}", short(&text))));
+                    }
+                    failures += 1;
+                    if limited && failures >= RATE_ATTEMPTS {
+                        return Err(limiting(status));
+                    }
+                    if !limited && failures >= ATTEMPTS {
+                        return Err(Error::msg("Google Drive cannot be reached: the upload kept failing"));
+                    }
+                    self.backoff(failures, None, limited);
+                    self.session_status(&session, len)
                 }
-                _ => {
+                Err(_) => {
                     failures += 1;
                     if failures >= ATTEMPTS {
                         return Err(Error::msg("Google Drive cannot be reached: the upload kept failing"));
                     }
-                    self.backoff(failures, None);
+                    self.backoff(failures, None, false);
                     self.session_status(&session, len)
                 }
             };
@@ -297,7 +365,7 @@ impl HttpDrive {
                     if failures >= ATTEMPTS {
                         return Err(err);
                     }
-                    self.backoff(failures, None);
+                    self.backoff(failures, None, false);
                 }
             }
         }

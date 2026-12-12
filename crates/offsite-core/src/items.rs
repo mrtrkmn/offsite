@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::home::write_atomic;
+use crate::home::{write_atomic, write_durable};
 use crate::ignore::{self, Files};
 use crate::{bail, Error, Home, Result};
 
@@ -246,8 +246,64 @@ pub fn load_manifest(home: &Home, name: &str) -> Result<Files> {
 }
 
 pub fn save_manifest(home: &Home, name: &str, files: &Files) -> Result<()> {
-    write_atomic(&home.manifest_path(name), &serde_json::to_string(files).expect("plain data"))?;
+    write_durable(&home.manifest_path(name), &serde_json::to_string(files).expect("plain data"))?;
     Ok(())
+}
+
+/// Files recorded at once, at most, while an upload runs.
+pub const CHECKPOINT_FILES: usize = 1000;
+/// Time between two records while an upload runs, at most.
+pub const CHECKPOINT_EVERY: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// What is on Drive while an upload runs: the record of the last run, with
+/// each file that has gone up since. Saved now and then, so that a run that
+/// stops halfway (even one that is killed) does not send those files again.
+pub struct Checkpoint<'a> {
+    home: &'a Home,
+    name: String,
+    files: &'a Files,
+    record: Files,
+    unsaved: usize,
+    saved_at: std::time::Instant,
+}
+
+impl<'a> Checkpoint<'a> {
+    /// `previous` is the last run's record, `files` what is on the Mac now.
+    pub fn new(home: &'a Home, name: &str, previous: &Files, files: &'a Files) -> Checkpoint<'a> {
+        Checkpoint {
+            home,
+            name: name.to_string(),
+            files,
+            record: previous.clone(),
+            unsaved: 0,
+            saved_at: std::time::Instant::now(),
+        }
+    }
+
+    /// These files are on Drive now. Saves the record when it is due; a
+    /// record that cannot be saved now is tried again at the next one.
+    pub fn done(&mut self, rels: &[String]) {
+        for rel in rels {
+            if let Some(meta) = self.files.get(rel) {
+                self.record.insert(rel.clone(), *meta);
+                self.unsaved += 1;
+            }
+        }
+        if self.unsaved >= CHECKPOINT_FILES || (self.unsaved > 0 && self.saved_at.elapsed() >= CHECKPOINT_EVERY) {
+            let _ = self.save();
+        }
+    }
+
+    /// Save what is not saved yet.
+    pub fn save(&mut self) -> Result<()> {
+        if self.unsaved == 0 {
+            return Ok(());
+        }
+        save_manifest(self.home, &self.name, &self.record)?;
+        self.unsaved = 0;
+        self.saved_at = std::time::Instant::now();
+        Ok(())
+    }
 }
 
 // --- what a sync would do ------------------------------------------------------

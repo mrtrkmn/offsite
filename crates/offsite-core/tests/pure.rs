@@ -424,3 +424,25 @@ fn listing_never_leaves_the_item_or_enters_an_ignored_folder() {
     assert!(ignore::list(&root, "missing", &[], true).is_err());
     assert_eq!(ignore::list(&root, "sub/", &[], true).unwrap().entries.len(), 1);
 }
+
+// --- recording uploads while they run
+
+#[test]
+fn a_checkpoint_is_saved_every_thousand_files() {
+    let t = Tmp::new();
+    let previous: ignore::Files = [("old.txt".to_string(), (1, 1)), ("gone.txt".to_string(), (2, 2))].into_iter().collect();
+    let files: ignore::Files = (0..items::CHECKPOINT_FILES + 1).map(|i| (format!("f{i}.txt"), (i as u64, 7))).chain([("old.txt".to_string(), (5, 5))]).collect();
+    let names: Vec<String> = (0..items::CHECKPOINT_FILES + 1).map(|i| format!("f{i}.txt")).collect();
+    let mut checkpoint = items::Checkpoint::new(&t.home, "Docs", &previous, &files);
+    checkpoint.done(&names[..items::CHECKPOINT_FILES - 1]);
+    assert!(items::load_manifest(&t.home, "Docs").unwrap().is_empty(), "nothing saved before a thousand files");
+    checkpoint.done(&names[items::CHECKPOINT_FILES - 1..items::CHECKPOINT_FILES]);
+    let saved = items::load_manifest(&t.home, "Docs").unwrap();
+    assert_eq!(saved.len(), items::CHECKPOINT_FILES + 2, "a thousand files and the last record");
+    assert_eq!(saved["f0.txt"], (0, 7));
+    assert_eq!(saved["old.txt"], (1, 1), "not uploaded yet: still the last record");
+    assert_eq!(saved["gone.txt"], (2, 2), "removed on the Mac, still on Drive");
+    checkpoint.done(&names[items::CHECKPOINT_FILES..]);
+    checkpoint.save().unwrap();
+    assert_eq!(items::load_manifest(&t.home, "Docs").unwrap().len(), items::CHECKPOINT_FILES + 3);
+}

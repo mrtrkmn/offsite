@@ -184,9 +184,69 @@ fn rate_limit_runs_out_into_an_error() {
     let waits = slept();
     let drive = stub.drive(waits.clone());
     let err = drive.children("root", None).unwrap_err().to_string();
-    assert!(err.contains("Google Drive cannot be reached"), "{err}");
-    assert_eq!(stub.seen().iter().filter(|s| s.url.starts_with("/drive/v3/files")).count(), 5);
-    assert_eq!(waits.lock().unwrap().len(), 4);
+    assert!(err.contains("Google Drive is limiting"), "{err}");
+    // Longer than for a busy Drive: 8 tries, waits growing to 32 s (and a
+    // part of a second more, so uploads side by side do not try in step).
+    assert_eq!(stub.seen().iter().filter(|s| s.url.starts_with("/drive/v3/files")).count(), 8);
+    let waits = waits.lock().unwrap().clone();
+    assert_eq!(waits.len(), 7, "{waits:?}");
+    for (wait, base) in waits.iter().zip([1, 2, 4, 8, 16, 32, 32]) {
+        assert!(*wait >= Duration::from_secs(base) && *wait < Duration::from_secs(base + 1), "{waits:?}");
+    }
+}
+
+#[test]
+fn a_403_rate_limit_is_a_rate_limit() {
+    let stub = Stub::start(Box::new(|s, _| {
+        if s.url.starts_with("/token") { token() } else { json(403, r#"{"error":{"errors":[{"reason":"userRateLimitExceeded"}],"code":403}}"#) }
+    }));
+    let err = stub.drive(slept()).children("root", None).unwrap_err().to_string();
+    assert!(err.contains("Google Drive is limiting"), "{err}");
+}
+
+#[test]
+fn a_rate_limit_holds_back_the_next_request() {
+    let mut lists = 0;
+    let stub = Stub::start(Box::new(move |s, _| {
+        if s.url.starts_with("/token") {
+            return token();
+        }
+        lists += 1;
+        if lists == 1 { json(429, r#"{"error":{"code":429}}"#) } else { json(200, EMPTY_LIST) }
+    }));
+    let waits = slept();
+    let drive = stub.drive(waits.clone());
+    drive.children("root", None).unwrap();
+    drive.children("root", None).unwrap();
+    let waits = waits.lock().unwrap().clone();
+    assert_eq!(waits.len(), 2, "the second request waits for the first one's pause: {waits:?}");
+    assert!(waits[1] > Duration::from_millis(500), "{waits:?}");
+}
+
+#[test]
+fn a_rate_limited_piece_of_an_upload_is_tried_again() {
+    const LEN: usize = 6 * 1024 * 1024;
+    let mut puts = 0;
+    let stub = Stub::start(Box::new(move |s, base| {
+        if s.url.starts_with("/token") {
+            return token();
+        }
+        if s.method == "POST" && s.url.contains("uploadType=resumable") {
+            return Reply::Answer(200, vec![("Location", format!("{base}/session/1"))], String::new());
+        }
+        puts += 1;
+        match puts {
+            1 => json(403, r#"{"error":{"errors":[{"reason":"rateLimitExceeded"}],"code":403}}"#),
+            2 => Reply::Answer(308, vec![], String::new()),
+            _ => json(200, A_FILE),
+        }
+    }));
+    let drive = stub.drive(slept());
+    let data = vec![9u8; LEN];
+    let file = drive
+        .upload("parent", "big.bin", LEN as u64, Utc.with_ymd_and_hms(2026, 12, 11, 10, 0, 0).unwrap(), &mut Cursor::new(data), &mut |_| {})
+        .unwrap();
+    assert_eq!(file.id, "f1");
 }
 
 #[test]

@@ -79,7 +79,7 @@ fn reserved_folders_are_not_items() {
 #[test]
 fn unreachable_google_drive_is_none_not_an_error() {
     let w = World::new();
-    *w.drive.unreachable.borrow_mut() = true;
+    *w.drive.unreachable.lock().unwrap() = true;
     assert_eq!(discover::on_google_drive(&w.mirror(), "gdrive:Offsite").unwrap(), None);
 }
 

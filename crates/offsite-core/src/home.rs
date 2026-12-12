@@ -69,6 +69,23 @@ impl Home {
 }
 
 /// Write a file so that a crash never leaves a half-written one behind.
+/// As `write_atomic`, and on the disk before the old file is replaced, so a
+/// power cut leaves the old file or the new one, never a damaged one. For
+/// files written often that must stay readable, such as the record of what
+/// is on Drive.
+pub(crate) fn write_durable(path: &Path, text: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let tmp = path.with_extension("tmp");
+    let mut file = std::fs::File::create(&tmp)?;
+    file.write_all(text.as_bytes())?;
+    file.sync_all()?;
+    drop(file);
+    std::fs::rename(&tmp, path)
+}
+
 pub(crate) fn write_atomic(path: &Path, text: &str) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
