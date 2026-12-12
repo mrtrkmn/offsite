@@ -36,6 +36,8 @@ pub struct FakeDrive {
     pub fail_downloads: RefCell<HashSet<String>>,
     /// Runs before an upload reads its body, with the file's name.
     pub before_upload: RefCell<Option<Hook>>,
+    /// Every call to children (one listing request each).
+    pub children_calls: RefCell<u64>,
 }
 
 impl FakeDrive {
@@ -109,6 +111,7 @@ impl FakeDrive {
 
 impl DriveApi for FakeDrive {
     fn children(&self, parent: &str, name: Option<&str>) -> Result<Vec<DriveFile>> {
+        *self.children_calls.borrow_mut() += 1;
         Ok(self
             .entries
             .borrow()

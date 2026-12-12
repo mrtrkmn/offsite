@@ -32,8 +32,42 @@ pub struct GoogleDrive<A: DriveApi> {
     api: A,
     /// Folder ids by path ("Offsite/Docs"), for this run.
     folders: RefCell<HashMap<String, String>>,
+    /// What is in a folder, by folder id: asked once a run and kept up to
+    /// date by this run's changes, so a file is not asked about on its own.
+    listings: RefCell<HashMap<String, Listing>>,
     /// Ciphers by password; deriving a key takes a moment.
     ciphers: RefCell<HashMap<String, Rc<Cipher>>>,
+}
+
+/// A folder's files and folders by exact name (Drive allows several of one name).
+#[derive(Default)]
+struct Listing {
+    by_name: HashMap<String, Vec<DriveFile>>,
+}
+
+impl Listing {
+    fn of(children: Vec<DriveFile>) -> Listing {
+        let mut listing = Listing::default();
+        for child in children {
+            listing.add(child);
+        }
+        listing
+    }
+
+    fn add(&mut self, file: DriveFile) {
+        self.by_name.entry(file.name.clone()).or_default().push(file);
+    }
+
+    fn remove(&mut self, id: &str) {
+        self.by_name.retain(|_, files| {
+            files.retain(|f| f.id != id);
+            !files.is_empty()
+        });
+    }
+
+    fn named(&self, name: &str, folder: bool) -> Vec<DriveFile> {
+        self.by_name.get(name).map(|files| files.iter().filter(|f| f.folder == folder).cloned().collect()).unwrap_or_default()
+    }
 }
 
 /// Where a remote string points: folder names on Drive from My Drive down,
@@ -75,7 +109,12 @@ fn split(names: &[String]) -> (&[String], &str) {
 
 impl<A: DriveApi> GoogleDrive<A> {
     pub fn new(api: A) -> Self {
-        GoogleDrive { api, folders: RefCell::new(HashMap::new()), ciphers: RefCell::new(HashMap::new()) }
+        GoogleDrive {
+            api,
+            folders: RefCell::new(HashMap::new()),
+            listings: RefCell::new(HashMap::new()),
+            ciphers: RefCell::new(HashMap::new()),
+        }
     }
 
     fn cipher(&self, password: &str) -> Result<Rc<Cipher>> {
@@ -112,16 +151,21 @@ impl<A: DriveApi> GoogleDrive<A> {
                 parent = id.clone();
                 continue;
             }
-            // Drive matches names without regard to case; only the exact name counts.
-            let found = self
-                .api
-                .children(&parent, Some(&segments[i]))?
-                .into_iter()
-                .filter(|f| f.folder && f.name == segments[i])
-                .min_by_key(|f| (f.created, f.id.clone()));
+            let known = self.listings.borrow().get(&parent).map(|l| l.named(&segments[i], true));
+            let candidates = match known {
+                Some(folders) => folders,
+                // Drive matches names without regard to case; only the exact name counts.
+                None => self.api.children(&parent, Some(&segments[i]))?.into_iter().filter(|f| f.folder && f.name == segments[i]).collect(),
+            };
+            let found = candidates.into_iter().min_by_key(|f| (f.created, f.id.clone()));
             let id = match found {
                 Some(folder) => folder.id,
-                None if create => self.api.create_folder(&parent, &segments[i])?.id,
+                None if create => {
+                    let made = self.api.create_folder(&parent, &segments[i])?;
+                    self.listings.borrow_mut().insert(made.id.clone(), Listing::default());
+                    self.added(&parent, made.clone());
+                    made.id
+                }
                 None => return Ok(None),
             };
             self.folders.borrow_mut().insert(key, id.clone());
@@ -143,6 +187,38 @@ impl<A: DriveApi> GoogleDrive<A> {
         Ok(self.api.children(parent, Some(name))?.into_iter().filter(|f| !f.folder && f.name == name).collect())
     }
 
+    /// The files named `name` in `parent`, from its listing (asked for once).
+    fn listed_files(&self, parent: &str, name: &str) -> Result<Vec<DriveFile>> {
+        if !self.listings.borrow().contains_key(parent) {
+            let listing = Listing::of(self.api.children(parent, None)?);
+            self.listings.borrow_mut().entry(parent.to_string()).or_insert(listing);
+        }
+        Ok(self.listings.borrow()[parent].named(name, false))
+    }
+
+    /// Keep the listings true after `file` appeared in `parent`.
+    fn added(&self, parent: &str, file: DriveFile) {
+        if let Some(listing) = self.listings.borrow_mut().get_mut(parent) {
+            listing.add(file);
+        }
+    }
+
+    /// Keep the listings true after the file or folder `id` left `parent`.
+    fn gone(&self, parent: &str, id: &str) {
+        let mut listings = self.listings.borrow_mut();
+        if let Some(listing) = listings.get_mut(parent) {
+            listing.remove(id);
+        }
+        listings.remove(id);
+    }
+
+    fn reparent(&self, file: &DriveFile, from: &str, to: &str) -> Result<()> {
+        self.api.reparent(&file.id, from, to, None)?;
+        self.gone(from, &file.id);
+        self.added(to, file.clone());
+        Ok(())
+    }
+
     /// One file of `copy_listed`: what it replaces goes to history first.
     /// A copy already on Drive with the same size and time is left as it is
     /// (an earlier run sent it before stopping), as rclone does.
@@ -155,7 +231,7 @@ impl<A: DriveApi> GoogleDrive<A> {
         let modified: DateTime<Utc> = meta.modified()?.into();
         let len = meta.len();
         let stored_len = if to.cipher.is_some() { sealed_size(len) } else { len };
-        let replaced = self.files_named(&parent, name)?;
+        let replaced = self.listed_files(&parent, name)?;
         if let [same] = replaced.as_slice() {
             let close = same.modified.is_some_and(|t| (t - modified).num_milliseconds().abs() < 1000);
             if same.size == stored_len && close {
@@ -166,14 +242,15 @@ impl<A: DriveApi> GoogleDrive<A> {
         if !replaced.is_empty() {
             let keep = self.made_folder(&history.with(dirs))?;
             for file in replaced {
-                self.api.reparent(&file.id, &parent, &keep, None)?;
+                self.reparent(&file, &parent, &keep)?;
             }
         }
         let file = fs::File::open(&path)?.take(len);
-        match &to.cipher {
+        let uploaded = match &to.cipher {
             Some(cipher) => self.api.upload(&parent, name, stored_len, modified, &mut cipher.encrypter(file), sent)?,
             None => self.api.upload(&parent, name, len, modified, &mut { file }, sent)?,
         };
+        self.added(&parent, uploaded);
         let after = fs::metadata(&path)?;
         if after.len() != len || after.modified()? != meta.modified()? {
             crate::bail!("it changed while it was being uploaded; it is sent again next time");
@@ -356,7 +433,7 @@ impl<A: DriveApi> Mirror for GoogleDrive<A> {
             }
             let keep = self.made_folder(&to.with(dirs))?;
             for file in moving {
-                self.api.reparent(&file.id, &parent, &keep, None)?;
+                self.reparent(&file, &parent, &keep)?;
             }
         }
         Ok(())
@@ -407,6 +484,13 @@ impl<A: DriveApi> Mirror for GoogleDrive<A> {
         let place = self.place(at, env)?;
         if let Some(id) = self.folder(&place.segments, false)? {
             self.api.trash(&id)?;
+            let parent = match place.segments.split_last() {
+                Some((_, above)) if !above.is_empty() => self.folder(above, false)?,
+                _ => Some("root".to_string()),
+            };
+            if let Some(parent) = parent {
+                self.gone(&parent, &id);
+            }
             self.forget_folders(&place.segments);
         }
         Ok(())
@@ -415,7 +499,9 @@ impl<A: DriveApi> Mirror for GoogleDrive<A> {
     fn delete_file(&self, at: &str) {
         if let Ok(Some((parent, name))) = self.parent_and_name(at, false) {
             for file in self.files_named(&parent, &name).unwrap_or_default() {
-                let _ = self.api.trash(&file.id);
+                if self.api.trash(&file.id).is_ok() {
+                    self.gone(&parent, &file.id);
+                }
             }
         }
     }
@@ -424,8 +510,10 @@ impl<A: DriveApi> Mirror for GoogleDrive<A> {
         let Some((parent, name)) = self.parent_and_name(at, true)? else { bail!("No place to write {at}.") };
         for file in self.files_named(&parent, &name)? {
             self.api.trash(&file.id)?;
+            self.gone(&parent, &file.id);
         }
-        self.api.upload(&parent, &name, text.len() as u64, Utc::now(), &mut text.as_bytes(), &mut |_| {})?;
+        let written = self.api.upload(&parent, &name, text.len() as u64, Utc::now(), &mut text.as_bytes(), &mut |_| {})?;
+        self.added(&parent, written);
         Ok(())
     }
 

@@ -254,3 +254,40 @@ fn an_outage_ends_the_item_after_a_few_files() {
     assert!(err.contains("cannot be reached"), "{err}");
     assert_eq!(*w.drive.upload_calls.borrow(), 3, "it gives up after three files in a row");
 }
+
+// --- a first upload of many files
+
+fn numbered(count: usize) -> Vec<(String, String)> {
+    (0..count).map(|i| (format!("f{i}.txt"), format!("content {i}"))).collect()
+}
+
+#[test]
+fn a_first_upload_asks_drive_about_folders_not_files() {
+    let w = World::new();
+    let files = numbered(40);
+    let spec: Vec<(&str, &str)> = files.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    let item = w.add("Many", &spec, false);
+    w.sync(&item, "S");
+    assert_eq!(*w.drive.uploads.borrow(), 40);
+    let lists = *w.drive.children_calls.borrow();
+    assert!(lists <= 2, "{lists} listing requests for 40 files in new folders");
+}
+
+#[test]
+fn a_later_run_lists_each_folder_once() {
+    let w = World::new();
+    let files = numbered(40);
+    let spec: Vec<(&str, &str)> = files.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    let item = w.add("Many", &spec, false);
+    w.sync(&item, "S");
+    for (name, _) in &files {
+        change(&w.t.path.join("Many").join(name), "changed");
+    }
+    *w.drive.children_calls.borrow_mut() = 0;
+    w.sync(&item, "T");
+    assert_eq!(*w.drive.uploads.borrow(), 80);
+    assert_eq!(w.text("Offsite/Many/f7.txt"), "changed");
+    assert_eq!(w.text("Offsite/.history/T/Many/f7.txt"), "content 7");
+    let lists = *w.drive.children_calls.borrow();
+    assert!(lists <= 8, "{lists} listing requests for 40 changed files in one folder");
+}
