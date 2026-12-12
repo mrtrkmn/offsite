@@ -158,12 +158,19 @@ impl Engine<'_> {
 
         if !plan.upload.is_empty() {
             let source = items::source_dir(item);
-            match &self.progress {
-                Some(progress) => {
-                    let watch = |live: &crate::progress::Live| progress.rclone(live);
-                    self.mirror.copy_listed_watched(&source, &at.current, &plan.upload, &at.history, &at.env, &watch)?
+            // What has gone up is recorded as it goes, so a run that stops
+            // halfway does not send it again.
+            let mut checkpoint = items::Checkpoint::new(self.home, &item.name, &previous, &files);
+            let report = |live: &crate::progress::Live| {
+                if let Some(progress) = &self.progress {
+                    progress.rclone(live);
                 }
-                None => self.mirror.copy_listed(&source, &at.current, &plan.upload, &at.history, &at.env)?,
+            };
+            let watch: Option<&dyn Fn(&crate::progress::Live)> = self.progress.as_ref().map(|_| &report as _);
+            let copied = self.mirror.copy_listed_recorded(&source, &at.current, &plan.upload, &at.history, &at.env, watch, &mut |done| checkpoint.done(done));
+            if let Err(err) = copied {
+                let _ = checkpoint.save();
+                return Err(err);
             }
             // Record the uploads now; removals are recorded only once they succeed.
             let mut uploaded = files.clone();

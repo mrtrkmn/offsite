@@ -323,3 +323,16 @@ fn uploads_side_by_side_make_each_new_folder_once() {
     assert_eq!(folders, vec!["Offsite", "Offsite/Many", "Offsite/Many/a", "Offsite/Many/a/x", "Offsite/Many/a/y", "Offsite/Many/b", "Offsite/Many/b/x", "Offsite/Many/b/y"]);
     assert_eq!(w.drive.file_paths().len(), 16);
 }
+
+#[test]
+fn a_run_that_fails_midway_records_what_went_up() {
+    let w = World::new();
+    let files = numbered(8);
+    let spec: Vec<(&str, &str)> = files.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    let item = w.add("Docs", &spec, false);
+    w.drive.fail_uploads.lock().unwrap().insert("f2.txt".into(), "f2 cannot be read".into());
+    assert!(w.engine().sync_item(&item, false, Some("S")).is_err());
+    let recorded: Vec<String> = items::load_manifest(&w.t.home, "Docs").unwrap().into_keys().map(|rel| format!("Offsite/Docs/{rel}")).collect();
+    assert_eq!(recorded, w.drive.file_paths(), "the record is what is on Drive");
+    assert_eq!(recorded.len(), 7);
+}

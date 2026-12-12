@@ -85,6 +85,28 @@ pub trait Mirror {
         let _ = watch;
         self.copy_listed(source, to, files, history, env)
     }
+    /// As `copy_listed_watched` (or `copy_listed` without `watch`), also
+    /// telling `done` which files are in place as they finish, so that a run
+    /// that stops halfway can record them. A mirror that cannot tell names
+    /// every file once, after the whole copy.
+    #[allow(clippy::too_many_arguments)]
+    fn copy_listed_recorded(
+        &self,
+        source: &Path,
+        to: &str,
+        files: &[String],
+        history: &str,
+        env: &Env,
+        watch: Option<&dyn Fn(&Live)>,
+        done: &mut dyn FnMut(&[String]),
+    ) -> Result<()> {
+        match watch {
+            Some(watch) => self.copy_listed_watched(source, to, files, history, env, watch)?,
+            None => self.copy_listed(source, to, files, history, env)?,
+        }
+        done(files);
+        Ok(())
+    }
     fn move_listed(&self, from: &str, to: &str, files: &[String], env: &Env) -> Result<()>;
     /// Copy a whole folder, in either direction.
     fn copy_dir(&self, from: &str, to: &str, env: &Env) -> Result<()>;

@@ -27,6 +27,9 @@ use crate::{bail, Error, Result};
 /// item stops; the next run picks up where it is.
 const UNREACHABLE_IN_A_ROW: u32 = 3;
 
+/// Finished files told to the caller at once, at most (or once a second).
+const DONE_BATCH: usize = 100;
+
 /// Files uploaded side by side, as rclone does by default. Drive takes only
 /// a few new files a second from one account, so more would mostly wait.
 pub const TRANSFERS: usize = 4;
@@ -135,6 +138,8 @@ struct Tally {
     sending: BTreeMap<usize, (String, u64)>,
     /// Each failed file's place in the list and message.
     failures: Vec<(usize, String)>,
+    /// Files in place since the caller was last told.
+    finished: Vec<String>,
 }
 
 impl Tally {
@@ -151,7 +156,10 @@ impl Tally {
             Event::Finished(index, result) => {
                 self.settled += self.sending.remove(&index).map_or(0, |(_, n)| n);
                 match result {
-                    Ok(()) => self.live.transfers += 1,
+                    Ok(()) => {
+                        self.live.transfers += 1;
+                        self.finished.push(files[index].clone());
+                    }
                     Err(Error::SignInNeeded(_)) => {}
                     Err(err) => {
                         self.live.errors += 1;
@@ -372,11 +380,21 @@ impl<A: DriveApi> GoogleDrive<A> {
     /// Upload `files`, `TRANSFERS` at a time. Sign-in trouble, or Drive out
     /// of reach for several files in a row, stops new uploads from starting;
     /// the ones under way finish first.
-    fn copy(&self, source: &Path, to: &str, files: &[String], history: &str, env: &Env, watch: Option<&dyn Fn(&Live)>) -> Result<()> {
+    #[allow(clippy::too_many_arguments)]
+    fn copy(
+        &self,
+        source: &Path,
+        to: &str,
+        files: &[String],
+        history: &str,
+        env: &Env,
+        watch: Option<&dyn Fn(&Live)>,
+        done: &mut dyn FnMut(&[String]),
+    ) -> Result<()> {
         let (to, history) = (self.place(to, env)?, self.place(history, env)?);
         let shared = Mutex::new(Shared::default());
         let mut tally = Tally::default();
-        let mut last = Instant::now();
+        let (mut last, mut told) = (Instant::now(), Instant::now());
         std::thread::scope(|scope| {
             let (tx, rx) = mpsc::channel::<Event>();
             for _ in 0..TRANSFERS.min(files.len()) {
@@ -401,6 +419,10 @@ impl<A: DriveApi> GoogleDrive<A> {
             drop(tx);
             for event in rx {
                 tally.apply(files, event);
+                if tally.finished.len() >= DONE_BATCH || (!tally.finished.is_empty() && told.elapsed() >= Duration::from_secs(1)) {
+                    done(&std::mem::take(&mut tally.finished));
+                    told = Instant::now();
+                }
                 if let Some(watch) = watch {
                     if last.elapsed() >= Duration::from_secs(1) {
                         watch(&tally.live);
@@ -409,6 +431,9 @@ impl<A: DriveApi> GoogleDrive<A> {
                 }
             }
         });
+        if !tally.finished.is_empty() {
+            done(&std::mem::take(&mut tally.finished));
+        }
         if let Some(watch) = watch {
             watch(&tally.live);
         }
@@ -534,11 +559,24 @@ impl<A: DriveApi> Mirror for GoogleDrive<A> {
     }
 
     fn copy_listed(&self, source: &Path, to: &str, files: &[String], history: &str, env: &Env) -> Result<()> {
-        self.copy(source, to, files, history, env, None)
+        self.copy(source, to, files, history, env, None, &mut |_| {})
     }
 
     fn copy_listed_watched(&self, source: &Path, to: &str, files: &[String], history: &str, env: &Env, watch: &dyn Fn(&Live)) -> Result<()> {
-        self.copy(source, to, files, history, env, Some(watch))
+        self.copy(source, to, files, history, env, Some(watch), &mut |_| {})
+    }
+
+    fn copy_listed_recorded(
+        &self,
+        source: &Path,
+        to: &str,
+        files: &[String],
+        history: &str,
+        env: &Env,
+        watch: Option<&dyn Fn(&Live)>,
+        done: &mut dyn FnMut(&[String]),
+    ) -> Result<()> {
+        self.copy(source, to, files, history, env, watch, done)
     }
 
     fn move_listed(&self, from: &str, to: &str, files: &[String], env: &Env) -> Result<()> {
