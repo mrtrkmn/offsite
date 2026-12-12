@@ -14,7 +14,7 @@ use common::{tree, MemorySecrets, Tmp};
 use offsite_core::config::Config;
 use offsite_core::crypt::Cipher;
 use offsite_core::gdrive::api::DriveApi;
-use offsite_core::gdrive::mirror::GoogleDrive;
+use offsite_core::gdrive::mirror::{GoogleDrive, TRANSFERS};
 use offsite_core::mirror::{Mirror, STAMP_FORMAT};
 use offsite_core::progress::Live;
 use offsite_core::runner::Env;
@@ -177,13 +177,17 @@ fn progress_is_reported_at_most_once_a_second() {
 #[test]
 fn sign_in_needed_stops_the_upload_at_once() {
     let w = World::new();
-    *w.drive.sign_in_needed.borrow_mut() = Some("revoked".into());
-    let item = w.add("Docs", &[("a.txt", "1"), ("b.txt", "2"), ("c.txt", "3")], false);
+    *w.drive.sign_in_needed.lock().unwrap() = Some("revoked".into());
+    let files = numbered(20);
+    let spec: Vec<(&str, &str)> = files.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    let item = w.add("Docs", &spec, false);
     match w.engine().sync_item(&item, false, Some("S")) {
         Err(Error::SignInNeeded(reason)) => assert_eq!(reason, "revoked"),
         other => panic!("expected SignInNeeded, got {other:?}"),
     }
-    assert_eq!(*w.drive.upload_calls.borrow(), 1);
+    // Only the uploads already under way when the first one failed.
+    let calls = *w.drive.upload_calls.lock().unwrap();
+    assert!(calls <= TRANSFERS as u64, "{calls} uploads tried");
 }
 
 // --- what the whole-branch review found
@@ -194,12 +198,12 @@ fn a_run_after_a_failed_one_uploads_only_what_is_missing() {
     let files: Vec<(String, String)> = (0..5).map(|i| (format!("f{i}.txt"), format!("content {i}"))).collect();
     let spec: Vec<(&str, &str)> = files.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
     let item = w.add("Docs", &spec, false);
-    w.drive.fail_uploads.borrow_mut().insert("f2.txt".into(), "f2 cannot be read".into());
+    w.drive.fail_uploads.lock().unwrap().insert("f2.txt".into(), "f2 cannot be read".into());
     assert!(w.engine().sync_item(&item, false, Some("S")).is_err());
-    assert_eq!(*w.drive.uploads.borrow(), 4);
-    w.drive.fail_uploads.borrow_mut().clear();
+    assert_eq!(*w.drive.uploads.lock().unwrap(), 4);
+    w.drive.fail_uploads.lock().unwrap().clear();
     w.sync(&item, "T");
-    assert_eq!(*w.drive.uploads.borrow(), 5, "only the missing file goes up");
+    assert_eq!(*w.drive.uploads.lock().unwrap(), 5, "only the missing file goes up");
     assert!(!w.drive.paths().iter().any(|p| p.contains(".history")), "{:?}", w.drive.paths());
 }
 
@@ -220,10 +224,10 @@ fn a_file_that_changes_while_uploading_is_not_counted_as_done() {
     let item = w.add("Docs", &[("a.txt", "first")], false);
     let path = w.t.path.join("Docs/a.txt");
     let changing = path.clone();
-    *w.drive.before_upload.borrow_mut() = Some(Box::new(move |_| change(&changing, "second, and longer")));
+    *w.drive.before_upload.lock().unwrap() = Some(Box::new(move |_| change(&changing, "second, and longer")));
     let err = w.engine().sync_item(&item, false, Some("S")).unwrap_err().to_string();
     assert!(err.contains("changed while"), "{err}");
-    *w.drive.before_upload.borrow_mut() = None;
+    *w.drive.before_upload.lock().unwrap() = None;
     w.sync(&item, "T");
     assert_eq!(w.text("Offsite/Docs/a.txt"), "second, and longer");
 }
@@ -233,7 +237,7 @@ fn a_restore_goes_past_a_bad_file_and_leaves_no_debris() {
     let w = World::new();
     let item = w.add("Docs", &[("a.txt", "1"), ("b.txt", "2"), ("c.txt", "3")], false);
     w.sync(&item, "S");
-    w.drive.fail_downloads.borrow_mut().insert("b.txt".into());
+    w.drive.fail_downloads.lock().unwrap().insert("b.txt".into());
     let dest = w.t.path.join("back");
     let err = w.engine().restore(&item, &dest).unwrap_err().to_string();
     assert!(err.contains("1 files could not be restored") && err.contains("b.txt"), "{err}");
@@ -249,10 +253,12 @@ fn an_outage_ends_the_item_after_a_few_files() {
     let files: Vec<(String, String)> = (0..20).map(|i| (format!("f{i}.txt"), format!("{i}"))).collect();
     let spec: Vec<(&str, &str)> = files.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
     let item = w.add("Docs", &spec, false);
-    w.drive.fail_uploads.borrow_mut().insert("*".into(), "Google Drive cannot be reached: offline".into());
+    w.drive.fail_uploads.lock().unwrap().insert("*".into(), "Google Drive cannot be reached: offline".into());
     let err = w.engine().sync_item(&item, false, Some("S")).unwrap_err().to_string();
     assert!(err.contains("cannot be reached"), "{err}");
-    assert_eq!(*w.drive.upload_calls.borrow(), 3, "it gives up after three files in a row");
+    // Three in a row, and at most the others already under way.
+    let calls = *w.drive.upload_calls.lock().unwrap();
+    assert!((3..=3 + TRANSFERS as u64 - 1).contains(&calls), "it gives up after three files in a row, not after {calls}");
 }
 
 // --- a first upload of many files
@@ -268,8 +274,8 @@ fn a_first_upload_asks_drive_about_folders_not_files() {
     let spec: Vec<(&str, &str)> = files.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
     let item = w.add("Many", &spec, false);
     w.sync(&item, "S");
-    assert_eq!(*w.drive.uploads.borrow(), 40);
-    let lists = *w.drive.children_calls.borrow();
+    assert_eq!(*w.drive.uploads.lock().unwrap(), 40);
+    let lists = *w.drive.children_calls.lock().unwrap();
     assert!(lists <= 2, "{lists} listing requests for 40 files in new folders");
 }
 
@@ -283,11 +289,37 @@ fn a_later_run_lists_each_folder_once() {
     for (name, _) in &files {
         change(&w.t.path.join("Many").join(name), "changed");
     }
-    *w.drive.children_calls.borrow_mut() = 0;
+    *w.drive.children_calls.lock().unwrap() = 0;
     w.sync(&item, "T");
-    assert_eq!(*w.drive.uploads.borrow(), 80);
+    assert_eq!(*w.drive.uploads.lock().unwrap(), 80);
     assert_eq!(w.text("Offsite/Many/f7.txt"), "changed");
     assert_eq!(w.text("Offsite/.history/T/Many/f7.txt"), "content 7");
-    let lists = *w.drive.children_calls.borrow();
+    let lists = *w.drive.children_calls.lock().unwrap();
     assert!(lists <= 8, "{lists} listing requests for 40 changed files in one folder");
+}
+
+#[test]
+fn uploads_run_side_by_side() {
+    let w = World::new();
+    *w.drive.gather.lock().unwrap() = TRANSFERS;
+    let files = numbered(12);
+    let spec: Vec<(&str, &str)> = files.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    let item = w.add("Many", &spec, false);
+    w.sync(&item, "S");
+    assert_eq!(*w.drive.uploads.lock().unwrap(), 12);
+    assert_eq!(*w.drive.max_in_flight.lock().unwrap(), TRANSFERS, "uploads under way at once");
+    assert_eq!(w.text("Offsite/Many/f11.txt"), "content 11");
+}
+
+#[test]
+fn uploads_side_by_side_make_each_new_folder_once() {
+    let w = World::new();
+    *w.drive.gather.lock().unwrap() = TRANSFERS;
+    let files: Vec<(String, String)> = (0..16).map(|i| (format!("{}/{}/f{i}.txt", ["a", "b"][i % 2], ["x", "y"][i / 8]), format!("{i}"))).collect();
+    let spec: Vec<(&str, &str)> = files.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    let item = w.add("Many", &spec, false);
+    w.sync(&item, "S");
+    let folders: Vec<String> = w.drive.paths().into_iter().filter(|p| !p.ends_with(".txt")).collect();
+    assert_eq!(folders, vec!["Offsite", "Offsite/Many", "Offsite/Many/a", "Offsite/Many/a/x", "Offsite/Many/a/y", "Offsite/Many/b", "Offsite/Many/b/x", "Offsite/Many/b/y"]);
+    assert_eq!(w.drive.file_paths().len(), 16);
 }

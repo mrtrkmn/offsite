@@ -45,7 +45,8 @@ impl<T: DriveApi + ?Sized> DriveApi for &T {
     }
 }
 
-pub trait DriveApi {
+/// Shared by the uploads that run side by side, hence `Send + Sync`.
+pub trait DriveApi: Send + Sync {
     /// Children of `parent` ("root" is My Drive), only those named `name` when given; never trashed ones.
     fn children(&self, parent: &str, name: Option<&str>) -> Result<Vec<DriveFile>>;
     fn create_folder(&self, parent: &str, name: &str) -> Result<DriveFile>;

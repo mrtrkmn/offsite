@@ -6,12 +6,11 @@
 //! the colon is ignored; the path starts in My Drive), or
 //! `offsitelock:current` under a lock context from `crypt_env`.
 
-use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::io::Read;
 use std::path::Path;
-use std::rc::Rc;
+use std::sync::{mpsc, Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime};
 
 use chrono::{DateTime, Utc};
@@ -28,15 +27,28 @@ use crate::{bail, Error, Result};
 /// item stops; the next run picks up where it is.
 const UNREACHABLE_IN_A_ROW: u32 = 3;
 
+/// Files uploaded side by side, as rclone does by default. Drive takes only
+/// a few new files a second from one account, so more would mostly wait.
+pub const TRANSFERS: usize = 4;
+
 pub struct GoogleDrive<A: DriveApi> {
     api: A,
     /// Folder ids by path ("Offsite/Docs"), for this run.
-    folders: RefCell<HashMap<String, String>>,
+    folders: Mutex<HashMap<String, String>>,
+    /// Held while folders are looked up or made, so that two uploads into
+    /// a new folder do not both make it.
+    making: Mutex<()>,
     /// What is in a folder, by folder id: asked once a run and kept up to
     /// date by this run's changes, so a file is not asked about on its own.
-    listings: RefCell<HashMap<String, Listing>>,
+    /// Empty until the folder's listing has come.
+    listings: Mutex<HashMap<String, Arc<Mutex<Option<Listing>>>>>,
     /// Ciphers by password; deriving a key takes a moment.
-    ciphers: RefCell<HashMap<String, Rc<Cipher>>>,
+    ciphers: Mutex<HashMap<String, Arc<Cipher>>>,
+}
+
+/// The lock's contents, also after a thread panicked while holding it.
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 /// A folder's files and folders by exact name (Drive allows several of one name).
@@ -70,11 +82,94 @@ impl Listing {
     }
 }
 
+/// What an upload worker tells the one that reports.
+enum Event {
+    Started(usize),
+    /// Bytes of this file sent so far.
+    Sent(usize, u64),
+    Finished(usize, Result<()>),
+}
+
+/// Why uploads stop before the list is done.
+enum Stop {
+    SignIn(String),
+    Unreachable(String),
+}
+
+/// What the upload workers share: the next file to take, and whether to stop.
+#[derive(Default)]
+struct Shared {
+    next: usize,
+    /// Files in a row that failed because Drive could not be reached.
+    unreachable: u32,
+    stop: Option<Stop>,
+}
+
+impl Shared {
+    fn settle(&mut self, result: &Result<u64>) {
+        match result {
+            Ok(_) => self.unreachable = 0,
+            Err(Error::SignInNeeded(reason)) => self.stop = Some(Stop::SignIn(reason.clone())),
+            Err(err) => {
+                let text = err.to_string();
+                if !text.starts_with("Google Drive cannot be reached") {
+                    self.unreachable = 0;
+                    return;
+                }
+                self.unreachable += 1;
+                if self.unreachable >= UNREACHABLE_IN_A_ROW && self.stop.is_none() {
+                    self.stop = Some(Stop::Unreachable(text));
+                }
+            }
+        }
+    }
+}
+
+/// The progress of a copy, kept by the thread that reports it.
+#[derive(Default)]
+struct Tally {
+    live: Live,
+    /// Bytes of the files that have finished (or failed).
+    settled: u64,
+    /// The files under way: name and bytes sent, by their place in the list.
+    sending: BTreeMap<usize, (String, u64)>,
+    /// Each failed file's place in the list and message.
+    failures: Vec<(usize, String)>,
+}
+
+impl Tally {
+    fn apply(&mut self, files: &[String], event: Event) {
+        match event {
+            Event::Started(index) => {
+                self.sending.insert(index, (files[index].clone(), 0));
+            }
+            Event::Sent(index, n) => {
+                if let Some(entry) = self.sending.get_mut(&index) {
+                    entry.1 = n;
+                }
+            }
+            Event::Finished(index, result) => {
+                self.settled += self.sending.remove(&index).map_or(0, |(_, n)| n);
+                match result {
+                    Ok(()) => self.live.transfers += 1,
+                    Err(Error::SignInNeeded(_)) => {}
+                    Err(err) => {
+                        self.live.errors += 1;
+                        self.failures.push((index, format!("{}: {err}", files[index])));
+                    }
+                }
+            }
+        }
+        self.live.bytes = self.settled + self.sending.values().map(|(_, n)| n).sum::<u64>();
+        self.live.transferring = self.sending.values().map(|(name, _)| name.clone()).collect();
+    }
+}
+
 /// Where a remote string points: folder names on Drive from My Drive down,
 /// and the cipher for what is below it when it is locked.
 struct Place {
     segments: Vec<String>,
-    cipher: Option<Rc<Cipher>>,
+    cipher: Option<Arc<Cipher>>,
 }
 
 impl Place {
@@ -111,18 +206,20 @@ impl<A: DriveApi> GoogleDrive<A> {
     pub fn new(api: A) -> Self {
         GoogleDrive {
             api,
-            folders: RefCell::new(HashMap::new()),
-            listings: RefCell::new(HashMap::new()),
-            ciphers: RefCell::new(HashMap::new()),
+            folders: Mutex::new(HashMap::new()),
+            making: Mutex::new(()),
+            listings: Mutex::new(HashMap::new()),
+            ciphers: Mutex::new(HashMap::new()),
         }
     }
 
-    fn cipher(&self, password: &str) -> Result<Rc<Cipher>> {
-        if let Some(cipher) = self.ciphers.borrow().get(password) {
+    fn cipher(&self, password: &str) -> Result<Arc<Cipher>> {
+        let mut ciphers = lock(&self.ciphers);
+        if let Some(cipher) = ciphers.get(password) {
             return Ok(cipher.clone());
         }
-        let cipher = Rc::new(Cipher::new(password)?);
-        self.ciphers.borrow_mut().insert(password.to_string(), cipher.clone());
+        let cipher = Arc::new(Cipher::new(password)?);
+        ciphers.insert(password.to_string(), cipher.clone());
         Ok(cipher)
     }
 
@@ -144,14 +241,18 @@ impl<A: DriveApi> GoogleDrive<A> {
     /// The id of the folder at `segments`, made when `create`. Of two folders
     /// with the same name the oldest is used, and no third is made.
     fn folder(&self, segments: &[String], create: bool) -> Result<Option<String>> {
+        if let Some(id) = lock(&self.folders).get(&segments.join("/")) {
+            return Ok(Some(id.clone()));
+        }
+        let _making = lock(&self.making);
         let mut parent = "root".to_string();
         for i in 0..segments.len() {
             let key = segments[..=i].join("/");
-            if let Some(id) = self.folders.borrow().get(&key) {
+            if let Some(id) = lock(&self.folders).get(&key) {
                 parent = id.clone();
                 continue;
             }
-            let known = self.listings.borrow().get(&parent).map(|l| l.named(&segments[i], true));
+            let known = self.slot(&parent).and_then(|slot| lock(&slot).as_ref().map(|l| l.named(&segments[i], true)));
             let candidates = match known {
                 Some(folders) => folders,
                 // Drive matches names without regard to case; only the exact name counts.
@@ -162,13 +263,13 @@ impl<A: DriveApi> GoogleDrive<A> {
                 Some(folder) => folder.id,
                 None if create => {
                     let made = self.api.create_folder(&parent, &segments[i])?;
-                    self.listings.borrow_mut().insert(made.id.clone(), Listing::default());
+                    lock(&self.listings).insert(made.id.clone(), Arc::new(Mutex::new(Some(Listing::default()))));
                     self.added(&parent, made.clone());
                     made.id
                 }
                 None => return Ok(None),
             };
-            self.folders.borrow_mut().insert(key, id.clone());
+            lock(&self.folders).insert(key, id.clone());
             parent = id;
         }
         Ok(Some(parent))
@@ -180,36 +281,46 @@ impl<A: DriveApi> GoogleDrive<A> {
 
     fn forget_folders(&self, segments: &[String]) {
         let key = segments.join("/");
-        self.folders.borrow_mut().retain(|k, _| k != &key && !k.starts_with(&format!("{key}/")));
+        lock(&self.folders).retain(|k, _| k != &key && !k.starts_with(&format!("{key}/")));
     }
 
     fn files_named(&self, parent: &str, name: &str) -> Result<Vec<DriveFile>> {
         Ok(self.api.children(parent, Some(name))?.into_iter().filter(|f| !f.folder && f.name == name).collect())
     }
 
-    /// The files named `name` in `parent`, from its listing (asked for once).
+    /// The place for `folder`'s listing, when one was asked for or made.
+    fn slot(&self, folder: &str) -> Option<Arc<Mutex<Option<Listing>>>> {
+        lock(&self.listings).get(folder).cloned()
+    }
+
+    /// The files named `name` in `parent`, from its listing (asked for once;
+    /// uploads into the same folder wait for it instead of asking again).
     fn listed_files(&self, parent: &str, name: &str) -> Result<Vec<DriveFile>> {
-        if !self.listings.borrow().contains_key(parent) {
-            let listing = Listing::of(self.api.children(parent, None)?);
-            self.listings.borrow_mut().entry(parent.to_string()).or_insert(listing);
+        let slot = lock(&self.listings).entry(parent.to_string()).or_default().clone();
+        let mut listing = lock(&slot);
+        if listing.is_none() {
+            *listing = Some(Listing::of(self.api.children(parent, None)?));
         }
-        Ok(self.listings.borrow()[parent].named(name, false))
+        Ok(listing.as_ref().map(|l| l.named(name, false)).unwrap_or_default())
     }
 
     /// Keep the listings true after `file` appeared in `parent`.
     fn added(&self, parent: &str, file: DriveFile) {
-        if let Some(listing) = self.listings.borrow_mut().get_mut(parent) {
-            listing.add(file);
+        if let Some(slot) = self.slot(parent) {
+            if let Some(listing) = lock(&slot).as_mut() {
+                listing.add(file);
+            }
         }
     }
 
     /// Keep the listings true after the file or folder `id` left `parent`.
     fn gone(&self, parent: &str, id: &str) {
-        let mut listings = self.listings.borrow_mut();
-        if let Some(listing) = listings.get_mut(parent) {
-            listing.remove(id);
+        if let Some(slot) = self.slot(parent) {
+            if let Some(listing) = lock(&slot).as_mut() {
+                listing.remove(id);
+            }
         }
-        listings.remove(id);
+        lock(&self.listings).remove(id);
     }
 
     fn reparent(&self, file: &DriveFile, from: &str, to: &str) -> Result<()> {
@@ -258,50 +369,59 @@ impl<A: DriveApi> GoogleDrive<A> {
         Ok(len)
     }
 
+    /// Upload `files`, `TRANSFERS` at a time. Sign-in trouble, or Drive out
+    /// of reach for several files in a row, stops new uploads from starting;
+    /// the ones under way finish first.
     fn copy(&self, source: &Path, to: &str, files: &[String], history: &str, env: &Env, watch: Option<&dyn Fn(&Live)>) -> Result<()> {
         let (to, history) = (self.place(to, env)?, self.place(history, env)?);
-        let live = RefCell::new(Live::default());
-        let last = Cell::new(Instant::now());
-        let report = || {
-            if let Some(watch) = watch {
-                if last.get().elapsed() >= Duration::from_secs(1) {
-                    watch(&live.borrow());
-                    last.set(Instant::now());
-                }
+        let shared = Mutex::new(Shared::default());
+        let mut tally = Tally::default();
+        let mut last = Instant::now();
+        std::thread::scope(|scope| {
+            let (tx, rx) = mpsc::channel::<Event>();
+            for _ in 0..TRANSFERS.min(files.len()) {
+                let (tx, shared, to, history) = (tx.clone(), &shared, &to, &history);
+                scope.spawn(move || loop {
+                    let index = {
+                        let mut s = lock(shared);
+                        if s.stop.is_some() || s.next >= files.len() {
+                            break;
+                        }
+                        s.next += 1;
+                        s.next - 1
+                    };
+                    let _ = tx.send(Event::Started(index));
+                    let result = self.upload_one(source, &files[index], to, history, &mut |n| {
+                        let _ = tx.send(Event::Sent(index, n));
+                    });
+                    lock(shared).settle(&result);
+                    let _ = tx.send(Event::Finished(index, result.map(|_| ())));
+                });
             }
-        };
-        let (mut failures, mut unreachable) = (Vec::new(), 0);
-        for rel in files {
-            let before = live.borrow().bytes;
-            live.borrow_mut().transferring = vec![rel.clone()];
-            let mut sent = |n: u64| {
-                live.borrow_mut().bytes = before + n;
-                report();
-            };
-            match self.upload_one(source, rel, &to, &history, &mut sent) {
-                Ok(_) => {
-                    live.borrow_mut().transfers += 1;
-                    unreachable = 0;
-                }
-                Err(Error::SignInNeeded(reason)) => return Err(Error::SignInNeeded(reason)),
-                Err(err) => {
-                    live.borrow_mut().errors += 1;
-                    let text = err.to_string();
-                    unreachable = if text.starts_with("Google Drive cannot be reached") { unreachable + 1 } else { 0 };
-                    failures.push(format!("{rel}: {text}"));
-                    if unreachable >= UNREACHABLE_IN_A_ROW {
-                        bail!("{text} ({unreachable} files in a row failed; the rest waits for the next run)");
+            drop(tx);
+            for event in rx {
+                tally.apply(files, event);
+                if let Some(watch) = watch {
+                    if last.elapsed() >= Duration::from_secs(1) {
+                        watch(&tally.live);
+                        last = Instant::now();
                     }
                 }
             }
-            report();
-        }
-        live.borrow_mut().transferring.clear();
+        });
         if let Some(watch) = watch {
-            watch(&live.borrow());
+            watch(&tally.live);
         }
-        if let Some(first) = failures.first() {
-            bail!("{} files could not be uploaded. First: {first}", failures.len());
+        match lock(&shared).stop.take() {
+            Some(Stop::SignIn(reason)) => return Err(Error::SignInNeeded(reason)),
+            Some(Stop::Unreachable(text)) => {
+                bail!("{text} ({UNREACHABLE_IN_A_ROW} files in a row failed; the rest waits for the next run)")
+            }
+            None => {}
+        }
+        tally.failures.sort();
+        if let Some((_, first)) = tally.failures.first() {
+            bail!("{} files could not be uploaded. First: {first}", tally.failures.len());
         }
         Ok(())
     }
@@ -309,7 +429,7 @@ impl<A: DriveApi> GoogleDrive<A> {
     /// Download everything under `folder` into `dest`. A file that cannot be
     /// restored is noted in `failures` and the rest goes on; nothing half
     /// written is left behind.
-    fn download_tree(&self, folder: &str, dest: &Path, cipher: &Option<Rc<Cipher>>, failures: &mut Vec<String>) {
+    fn download_tree(&self, folder: &str, dest: &Path, cipher: &Option<Arc<Cipher>>, failures: &mut Vec<String>) {
         if let Err(err) = fs::create_dir_all(dest) {
             failures.push(format!("{}: {err}", dest.display()));
             return;
@@ -348,7 +468,7 @@ impl<A: DriveApi> GoogleDrive<A> {
     }
 
     /// One file, through temporary files in `dest` that never outlive the call.
-    fn download_one(&self, file: &DriveFile, dest: &Path, target: &Path, cipher: &Option<Rc<Cipher>>) -> Result<()> {
+    fn download_one(&self, file: &DriveFile, dest: &Path, target: &Path, cipher: &Option<Arc<Cipher>>) -> Result<()> {
         let sealed = tempfile::NamedTempFile::with_prefix_in(".offsite-part-", dest)?;
         self.api.download(&file.id, &mut sealed.as_file())?;
         let plain = match cipher {
@@ -367,7 +487,7 @@ impl<A: DriveApi> GoogleDrive<A> {
         Ok(())
     }
 
-    fn list_tree(&self, folder: &str, prefix: &str, cipher: &Option<Rc<Cipher>>, out: &mut Vec<RemoteFile>) -> Result<()> {
+    fn list_tree(&self, folder: &str, prefix: &str, cipher: &Option<Arc<Cipher>>, out: &mut Vec<RemoteFile>) -> Result<()> {
         for file in self.api.children(folder, None)? {
             let name = match cipher {
                 Some(cipher) => cipher.decrypt_name(&file.name)?,

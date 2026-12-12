@@ -34,7 +34,7 @@ pub struct HttpDrive {
     auth: GoogleAuth,
     api: String,
     upload: String,
-    sleep: Box<dyn Fn(Duration)>,
+    sleep: Box<dyn Fn(Duration) + Send + Sync>,
 }
 
 #[derive(Deserialize)]
@@ -118,7 +118,7 @@ impl HttpDrive {
         self
     }
 
-    pub fn with_sleeper(mut self, sleep: Box<dyn Fn(Duration)>) -> HttpDrive {
+    pub fn with_sleeper(mut self, sleep: Box<dyn Fn(Duration) + Send + Sync>) -> HttpDrive {
         self.sleep = sleep;
         self
     }

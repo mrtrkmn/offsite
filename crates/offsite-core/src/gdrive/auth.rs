@@ -1,7 +1,7 @@
 //! Access tokens from the refresh token the app got at sign-in. The client is
 //! Offsite's own (an iOS-type OAuth client), so there is no client secret.
 
-use std::cell::RefCell;
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use serde::Deserialize;
@@ -15,7 +15,7 @@ pub struct GoogleAuth {
     refresh_token: String,
     token_url: String,
     http: reqwest::blocking::Client,
-    cached: RefCell<Option<(String, Instant)>>,
+    cached: Mutex<Option<(String, Instant)>>,
 }
 
 #[derive(Deserialize)]
@@ -38,7 +38,7 @@ impl GoogleAuth {
             refresh_token: refresh_token.into(),
             token_url: TOKEN_URL.into(),
             http: reqwest::blocking::Client::builder().timeout(Duration::from_secs(30)).build().expect("an HTTP client"),
-            cached: RefCell::new(None),
+            cached: Mutex::new(None),
         }
     }
 
@@ -47,9 +47,11 @@ impl GoogleAuth {
         self
     }
 
-    /// A current access token, renewed a minute before it runs out.
+    /// A current access token, renewed a minute before it runs out. Uploads
+    /// side by side wait for one renewal instead of each asking for one.
     pub fn access_token(&self) -> Result<String> {
-        if let Some((token, until)) = self.cached.borrow().as_ref() {
+        let mut cached = self.cached.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some((token, until)) = cached.as_ref() {
             if Instant::now() + Duration::from_secs(60) < *until {
                 return Ok(token.clone());
             }
@@ -68,7 +70,7 @@ impl GoogleAuth {
         let text = response.text().unwrap_or_default();
         if status.is_success() {
             let granted: Granted = serde_json::from_str(&text).map_err(|err| Error::msg(format!("Google answered the sign-in oddly: {err}")))?;
-            *self.cached.borrow_mut() = Some((granted.access_token.clone(), Instant::now() + Duration::from_secs(granted.expires_in)));
+            *cached = Some((granted.access_token.clone(), Instant::now() + Duration::from_secs(granted.expires_in)));
             return Ok(granted.access_token);
         }
         match serde_json::from_str::<Refused>(&text) {
@@ -82,6 +84,6 @@ impl GoogleAuth {
 
     /// Drop the cached token, after Drive refused it.
     pub fn forget(&self) {
-        *self.cached.borrow_mut() = None;
+        *self.cached.lock().unwrap_or_else(|e| e.into_inner()) = None;
     }
 }
