@@ -23,8 +23,9 @@ use crate::progress::Live;
 use crate::runner::Env;
 use crate::{bail, Error, Result};
 
-/// After this many files in a row fail because Drive cannot be reached, the
-/// item stops; the next run picks up where it is.
+/// After this many files in a row fail because Drive cannot be reached (or
+/// keeps limiting how fast the account sends), the item stops; the next run
+/// picks up where it is.
 const UNREACHABLE_IN_A_ROW: u32 = 3;
 
 /// Finished files told to the caller at once, at most (or once a second).
@@ -73,11 +74,13 @@ impl Listing {
         self.by_name.entry(file.name.clone()).or_default().push(file);
     }
 
-    fn remove(&mut self, id: &str) {
-        self.by_name.retain(|_, files| {
+    fn remove(&mut self, name: &str, id: &str) {
+        if let Some(files) = self.by_name.get_mut(name) {
             files.retain(|f| f.id != id);
-            !files.is_empty()
-        });
+            if files.is_empty() {
+                self.by_name.remove(name);
+            }
+        }
     }
 
     fn named(&self, name: &str, folder: bool) -> Vec<DriveFile> {
@@ -103,7 +106,8 @@ enum Stop {
 #[derive(Default)]
 struct Shared {
     next: usize,
-    /// Files in a row that failed because Drive could not be reached.
+    /// Files in a row that failed because Drive could not be reached, or
+    /// limited the account however long it was waited for.
     unreachable: u32,
     stop: Option<Stop>,
 }
@@ -115,7 +119,7 @@ impl Shared {
             Err(Error::SignInNeeded(reason)) => self.stop = Some(Stop::SignIn(reason.clone())),
             Err(err) => {
                 let text = err.to_string();
-                if !text.starts_with("Google Drive cannot be reached") {
+                if !text.starts_with("Google Drive cannot be reached") && !text.starts_with("Google Drive is limiting") {
                     self.unreachable = 0;
                     return;
                 }
@@ -321,11 +325,11 @@ impl<A: DriveApi> GoogleDrive<A> {
         }
     }
 
-    /// Keep the listings true after the file or folder `id` left `parent`.
-    fn gone(&self, parent: &str, id: &str) {
+    /// Keep the listings true after the file or folder `name` (`id`) left `parent`.
+    fn gone(&self, parent: &str, name: &str, id: &str) {
         if let Some(slot) = self.slot(parent) {
             if let Some(listing) = lock(&slot).as_mut() {
-                listing.remove(id);
+                listing.remove(name, id);
             }
         }
         lock(&self.listings).remove(id);
@@ -333,7 +337,7 @@ impl<A: DriveApi> GoogleDrive<A> {
 
     fn reparent(&self, file: &DriveFile, from: &str, to: &str) -> Result<()> {
         self.api.reparent(&file.id, from, to, None)?;
-        self.gone(from, &file.id);
+        self.gone(from, &file.name, &file.id);
         self.added(to, file.clone());
         Ok(())
     }
@@ -642,12 +646,10 @@ impl<A: DriveApi> Mirror for GoogleDrive<A> {
         let place = self.place(at, env)?;
         if let Some(id) = self.folder(&place.segments, false)? {
             self.api.trash(&id)?;
-            let parent = match place.segments.split_last() {
-                Some((_, above)) if !above.is_empty() => self.folder(above, false)?,
-                _ => Some("root".to_string()),
-            };
-            if let Some(parent) = parent {
-                self.gone(&parent, &id);
+            if let Some((name, above)) = place.segments.split_last() {
+                if let Some(parent) = if above.is_empty() { Some("root".to_string()) } else { self.folder(above, false)? } {
+                    self.gone(&parent, name, &id);
+                }
             }
             self.forget_folders(&place.segments);
         }
@@ -658,7 +660,7 @@ impl<A: DriveApi> Mirror for GoogleDrive<A> {
         if let Ok(Some((parent, name))) = self.parent_and_name(at, false) {
             for file in self.files_named(&parent, &name).unwrap_or_default() {
                 if self.api.trash(&file.id).is_ok() {
-                    self.gone(&parent, &file.id);
+                    self.gone(&parent, &file.name, &file.id);
                 }
             }
         }
@@ -668,7 +670,7 @@ impl<A: DriveApi> Mirror for GoogleDrive<A> {
         let Some((parent, name)) = self.parent_and_name(at, true)? else { bail!("No place to write {at}.") };
         for file in self.files_named(&parent, &name)? {
             self.api.trash(&file.id)?;
-            self.gone(&parent, &file.id);
+            self.gone(&parent, &file.name, &file.id);
         }
         let written = self.api.upload(&parent, &name, text.len() as u64, Utc::now(), &mut text.as_bytes(), &mut |_| {})?;
         self.added(&parent, written);

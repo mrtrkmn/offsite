@@ -6,6 +6,8 @@ mod common;
 
 use std::fs;
 use std::io::{Cursor, Read};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
 
 use chrono::Utc;
@@ -335,4 +337,73 @@ fn a_run_that_fails_midway_records_what_went_up() {
     let recorded: Vec<String> = items::load_manifest(&w.t.home, "Docs").unwrap().into_keys().map(|rel| format!("Offsite/Docs/{rel}")).collect();
     assert_eq!(recorded, w.drive.file_paths(), "the record is what is on Drive");
     assert_eq!(recorded.len(), 7);
+}
+
+#[test]
+fn a_rate_limit_that_does_not_lift_ends_the_item() {
+    let w = World::new();
+    let files = numbered(20);
+    let spec: Vec<(&str, &str)> = files.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    let item = w.add("Docs", &spec, false);
+    w.drive.fail_uploads.lock().unwrap().insert("*".into(), "Google Drive is limiting how fast this account sends files: HTTP 429".into());
+    let err = w.engine().sync_item(&item, false, Some("S")).unwrap_err().to_string();
+    assert!(err.contains("is limiting") && err.contains("the rest waits for the next run"), "{err}");
+    let calls = *w.drive.upload_calls.lock().unwrap();
+    assert!((3..=3 + TRANSFERS as u64 - 1).contains(&calls), "it gives up after three files in a row, not after {calls}");
+}
+
+#[test]
+fn files_already_on_drive_are_recorded_not_sent_again() {
+    let w = World::new();
+    let files = numbered(6);
+    let spec: Vec<(&str, &str)> = files.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    let item = w.add("Docs", &spec, false);
+    w.sync(&item, "S");
+    fs::remove_file(w.t.home.manifest_path("Docs")).unwrap();
+    w.sync(&item, "T");
+    assert_eq!(*w.drive.uploads.lock().unwrap(), 6, "nothing sent twice");
+    assert!(!w.drive.paths().iter().any(|p| p.contains(".history")), "{:?}", w.drive.paths());
+    assert_eq!(items::load_manifest(&w.t.home, "Docs").unwrap().len(), 6);
+}
+
+#[test]
+fn a_different_copy_on_drive_goes_to_history_when_nothing_was_recorded() {
+    let w = World::new();
+    let item = w.add("Docs", &[("a.txt", "old"), ("b.txt", "same")], false);
+    w.sync(&item, "S");
+    change(&w.t.path.join("Docs/a.txt"), "new and longer");
+    fs::remove_file(w.t.home.manifest_path("Docs")).unwrap();
+    w.sync(&item, "T");
+    assert_eq!(*w.drive.uploads.lock().unwrap(), 3);
+    assert_eq!(w.text("Offsite/Docs/a.txt"), "new and longer");
+    assert_eq!(w.text("Offsite/.history/T/Docs/a.txt"), "old");
+}
+
+#[test]
+fn finished_files_are_told_while_the_upload_runs() {
+    let w = World::new();
+    let files = numbered(250);
+    let spec: Vec<(&str, &str)> = files.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    let source = tree(&w.t.path.join("Many"), &spec);
+    let names: Vec<String> = files.iter().map(|(a, _)| a.clone()).collect();
+    let told = Arc::new(AtomicUsize::new(0));
+    let before_last = Arc::new(AtomicUsize::new(usize::MAX));
+    let (t, b) = (told.clone(), before_last.clone());
+    *w.drive.before_upload.lock().unwrap() = Some(Box::new(move |name| {
+        if name == "f249.txt" {
+            let until = Instant::now() + Duration::from_secs(2);
+            while t.load(Ordering::SeqCst) < 100 && Instant::now() < until {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            b.store(t.load(Ordering::SeqCst), Ordering::SeqCst);
+        }
+    }));
+    let mirror = GoogleDrive::new(&w.drive);
+    mirror
+        .copy_listed_recorded(&source, "gdrive:Offsite/Many", &names, "gdrive:Offsite/.history/S/Many", &Env::new(), None, &mut |done| {
+            told.fetch_add(done.len(), Ordering::SeqCst);
+        })
+        .unwrap();
+    assert!(before_last.load(Ordering::SeqCst) >= 100, "told of {} files before the last one went up", before_last.load(Ordering::SeqCst));
+    assert_eq!(told.load(Ordering::SeqCst), 250);
 }
